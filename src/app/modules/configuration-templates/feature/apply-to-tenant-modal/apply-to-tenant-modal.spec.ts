@@ -41,7 +41,7 @@ describe('ApplyToTenantModal', () => {
     fixture.detectChanges();
   };
 
-  it('lists the skips after applying and stays open until Done', async () => {
+  it('lists the skips after applying, stays open, and reports the apply on Done', async () => {
     await setUp(['Leave type AL skipped: a leave type with this code already exists.', 'Nothing new was created.']);
     const applied = jest.fn();
     const closed = jest.fn();
@@ -51,20 +51,29 @@ describe('ApplyToTenantModal', () => {
     await apply();
 
     expect(applyToTenant).toHaveBeenCalledWith('t-1', 'tpl-1', false);
-    expect(applied).toHaveBeenCalledTimes(1);
+    // Not yet: the parent reloads the page on `applied`, which would remove the panel.
+    expect(applied).not.toHaveBeenCalled();
     expect(closed).not.toHaveBeenCalled();
     const panel = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="apply-warnings"]');
     expect(panel?.querySelectorAll('li')).toHaveLength(2);
     expect(panel?.textContent).toContain('Leave type AL skipped');
+
+    panel?.querySelector('button')?.click();
+
+    expect(applied).toHaveBeenCalledTimes(1);
+    expect(closed).toHaveBeenCalledTimes(1);
   });
 
-  it('closes straight away when there is nothing to report', async () => {
+  it('reports the apply and closes straight away when there is nothing to report', async () => {
     await setUp([]);
+    const applied = jest.fn();
     const closed = jest.fn();
+    fixture.componentInstance.applied.subscribe(applied);
     fixture.componentInstance.closed.subscribe(closed);
 
     await apply();
 
+    expect(applied).toHaveBeenCalledTimes(1);
     expect(closed).toHaveBeenCalledTimes(1);
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="apply-warnings"]')).toBeNull();
   });

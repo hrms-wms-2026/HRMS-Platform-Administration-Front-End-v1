@@ -118,11 +118,13 @@ export class ApplyToTenantModal implements OnInit {
       .subscribe({
         next: (result) => {
           this.loadingApply.set(false);
-          this.applied.emit();
           if (result.warnings.length > 0) {
-            // Keep the modal open on the list of skips so the admin can read it, then close with Done.
+            // Keep the modal open on the list of skips so the admin can read it. `applied` is
+            // emitted on Done: the parent reloads (and re-renders) the page when it hears it,
+            // which would otherwise remove this panel straight away.
             this.applyWarnings.set(result.warnings);
           } else {
+            this.applied.emit();
             this.closed.emit();
           }
         },
@@ -134,6 +136,9 @@ export class ApplyToTenantModal implements OnInit {
   }
 
   protected close(): void {
+    if (this.applyWarnings() !== null) {
+      this.applied.emit();
+    }
     this.closed.emit();
   }
 
