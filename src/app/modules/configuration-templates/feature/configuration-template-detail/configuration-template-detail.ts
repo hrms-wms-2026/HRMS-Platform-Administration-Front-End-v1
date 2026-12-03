@@ -13,10 +13,12 @@ import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { ConfirmationDialog } from '../../../../shared/ui/confirmation-dialog/confirmation-dialog';
 import { ConfigurationTemplateForm } from '../configuration-template-form/configuration-template-form';
 import { ApplyToTenantModal } from '../apply-to-tenant-modal/apply-to-tenant-modal';
+import { TemplatePayloadPreview } from '../template-payload-preview/template-payload-preview';
+import { buildTemplatePayloadPreview } from '../../data/template-payload-preview';
 
 @Component({
   selector: 'app-configuration-template-detail',
-  imports: [Button, StatusBadge, PageDetailSkeleton, ErrorBanner, ConfirmationDialog, ConfigurationTemplateForm, ApplyToTenantModal, JsonPipe],
+  imports: [Button, StatusBadge, PageDetailSkeleton, ErrorBanner, ConfirmationDialog, ConfigurationTemplateForm, ApplyToTenantModal, JsonPipe, TemplatePayloadPreview],
   templateUrl: './configuration-template-detail.html',
 })
 export class ConfigurationTemplateDetail implements OnInit {
@@ -40,6 +42,11 @@ export class ConfigurationTemplateDetail implements OnInit {
   protected readonly pendingDeactivate = signal(false);
   protected readonly deactivating = signal(false);
   protected readonly applyModalOpen = signal(false);
+
+  protected readonly hasPreview = computed(() => {
+    const template = this.detail()?.template;
+    return !!template && buildTemplatePayloadPreview(template.templateType, template.payloadJson) !== null;
+  });
 
   ngOnInit(): void {
     this.loadDetail();

@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -42,6 +42,8 @@ export class ApplyToTenantModal implements OnInit {
   protected readonly totalTenants = signal(0);
   protected readonly page = signal(1);
   protected readonly pageSize = signal(25);
+  /** Set after a successful apply that skipped or flagged something (from warnings_json). */
+  protected readonly applyWarnings = signal<string[] | null>(null);
 
   private readonly searchSubject = new Subject<string>();
 
@@ -49,18 +51,20 @@ export class ApplyToTenantModal implements OnInit {
     this.selectedTenantId() !== null && !this.loadingApply(),
   );
 
+  constructor() {
+    // effect() needs an injection context, so it is created here rather than in ngOnInit
+    // (which threw NG0203 as soon as the modal was rendered). Only open() is tracked: the load
+    // reads and writes page/search signals, which must not re-trigger this effect.
+    effect(() => {
+      const isOpen = this.open();
+      untracked(() => (isOpen ? this.loadTenants(this.search()) : this.resetState()));
+    });
+  }
+
   ngOnInit(): void {
     this.searchSubject.pipe(debounceTime(300), distinctUntilChanged()).subscribe((value) => {
       this.page.set(1);
       this.loadTenants(value);
-    });
-
-    effect(() => {
-      if (this.open()) {
-        this.loadTenants(this.search());
-      } else {
-        this.resetState();
-      }
     });
   }
 
@@ -114,12 +118,11 @@ export class ApplyToTenantModal implements OnInit {
       .subscribe({
         next: (result) => {
           this.loadingApply.set(false);
-          if (result.warnings && result.warnings.length > 0) {
-            this.errorMessage.set(`Applied with warnings: ${result.warnings.join('; ')}`);
-            setTimeout(() => {
-              this.applied.emit();
-              this.closed.emit();
-            }, 3000);
+          if (result.warnings.length > 0) {
+            // Keep the modal open on the list of skips so the admin can read it. `applied` is
+            // emitted on Done: the parent reloads (and re-renders) the page when it hears it,
+            // which would otherwise remove this panel straight away.
+            this.applyWarnings.set(result.warnings);
           } else {
             this.applied.emit();
             this.closed.emit();
@@ -133,6 +136,9 @@ export class ApplyToTenantModal implements OnInit {
   }
 
   protected close(): void {
+    if (this.applyWarnings() !== null) {
+      this.applied.emit();
+    }
     this.closed.emit();
   }
 
@@ -145,5 +151,6 @@ export class ApplyToTenantModal implements OnInit {
     this.totalTenants.set(0);
     this.page.set(1);
     this.errorMessage.set(null);
+    this.applyWarnings.set(null);
   }
 }
