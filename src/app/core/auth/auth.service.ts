@@ -20,6 +20,8 @@ interface AdminSessionResponse {
   platform_role: string;
   expires_at: string;
   mfa_required: boolean;
+  /** Absent on older backends; treated as false. */
+  mfa_enrollment_required?: boolean;
   permissions?: string[];
 }
 
@@ -30,6 +32,7 @@ function toAuthContext(response: AdminSessionResponse): AuthContext {
     platformRole: response.platform_role,
     expiresAt: response.expires_at,
     mfaRequired: response.mfa_required,
+    mfaEnrollmentRequired: response.mfa_enrollment_required ?? false,
     permissions: response.permissions ?? [],
     scopes: {},
     entitlements: [],
@@ -102,8 +105,9 @@ export class AuthService {
     );
   }
 
-  acceptInvite(token: string, password: string): Observable<void> {
-    return this.http.post<void>(
+  /** Resolves with the accepted account's email (null from an older backend that sent 204). */
+  acceptInvite(token: string, password: string): Observable<{ email: string } | null> {
+    return this.http.post<{ email: string } | null>(
       `${this.baseUrl}${API_ENDPOINTS.auth.acceptInvite}`,
       { token, password },
       { withCredentials: true },

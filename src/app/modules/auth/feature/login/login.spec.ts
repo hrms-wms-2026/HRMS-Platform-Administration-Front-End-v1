@@ -17,6 +17,7 @@ function buildContext(overrides: Partial<AuthContext> = {}): AuthContext {
     platformRole: 'Platform Super Admin',
     expiresAt: '2026-01-01T00:00:00Z',
     mfaRequired: false,
+    mfaEnrollmentRequired: false,
     permissions: [],
     scopes: {},
     entitlements: [],
@@ -68,6 +69,21 @@ describe('Login', () => {
     expect(component['loginForm'].getRawValue().rememberEmail).toBe(true);
   });
 
+  it('pre-fills the invited email over a remembered one after accepting an invite', () => {
+    localStorage.setItem(REMEMBERED_EMAIL_KEY, 'dev@onevo.io');
+    (router as unknown as { getCurrentNavigation: jest.Mock }).getCurrentNavigation = jest
+      .fn()
+      .mockReturnValue({ extras: { state: { invitedEmail: 'new.manager@onevo.io' } } });
+
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+
+    expect(component['loginForm'].getRawValue().email).toBe('new.manager@onevo.io');
+    expect(component['loginForm'].getRawValue().rememberEmail).toBe(false);
+    // The remembered email of whoever used this browser before is left as it was.
+    expect(localStorage.getItem(REMEMBERED_EMAIL_KEY)).toBe('dev@onevo.io');
+  });
+
   it('saves the email to localStorage on successful login when remember is checked', () => {
     authService.login.mockReturnValue(of(buildContext()));
     const fixture = createComponent();
@@ -75,7 +91,7 @@ describe('Login', () => {
 
     component['loginForm'].setValue({
       email: 'dev@onevo.io',
-      password: 'dapiyshanth@19',
+      password: 'Test-Passw0rd!',
       rememberEmail: true,
     });
     component.submit();
@@ -91,7 +107,7 @@ describe('Login', () => {
 
     component['loginForm'].setValue({
       email: 'dev@onevo.io',
-      password: 'dapiyshanth@19',
+      password: 'Test-Passw0rd!',
       rememberEmail: false,
     });
     component.submit();
@@ -105,13 +121,32 @@ describe('Login', () => {
     const component = fixture.componentInstance;
     component['loginForm'].setValue({
       email: 'dev@onevo.io',
-      password: 'dapiyshanth@19',
+      password: 'Test-Passw0rd!',
       rememberEmail: false,
     });
 
     component.submit();
 
     expect(router.navigateByUrl).toHaveBeenCalledWith('/auth/mfa-verify');
+  });
+
+  it('establishes the session and sends a not-yet-enrolled admin to MFA setup', () => {
+    authService.login.mockReturnValue(of(buildContext({ mfaEnrollmentRequired: true })));
+    const sessionService = TestBed.inject(SessionService);
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    component['loginForm'].setValue({
+      email: 'dev@onevo.io',
+      password: 'Test-Passw0rd!',
+      rememberEmail: false,
+    });
+
+    component.submit();
+
+    expect(sessionService.isAuthenticated()).toBe(true);
+    expect(sessionService.mfaEnrollmentRequired()).toBe(true);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/settings/mfa');
+    expect(router.navigateByUrl).not.toHaveBeenCalledWith('/');
   });
 
   it('establishes the session and navigates home when MFA is not required', () => {
@@ -121,7 +156,7 @@ describe('Login', () => {
     const component = fixture.componentInstance;
     component['loginForm'].setValue({
       email: 'dev@onevo.io',
-      password: 'dapiyshanth@19',
+      password: 'Test-Passw0rd!',
       rememberEmail: false,
     });
 
