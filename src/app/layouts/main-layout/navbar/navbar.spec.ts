@@ -7,7 +7,7 @@ import { SessionService } from '../../../core/auth/session.service';
 import { MobileNavService } from '../mobile-nav.service';
 import { PermissionStore } from '../../../core/permissions/permission.store';
 import { SupportTicketsService } from '../../../modules/support/data/support-tickets.service';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 
 describe('Navbar', () => {
   beforeEach(async () => {
@@ -21,6 +21,7 @@ describe('Navbar', () => {
           provide: SupportTicketsService,
           useValue: {
             getSummary: jest.fn().mockReturnValue(of({ awaitingSupport: 2, awaitingSupportAssignedToMe: 0, openUnassigned: 1 })),
+            changed$: NEVER,
           },
         },
       ],

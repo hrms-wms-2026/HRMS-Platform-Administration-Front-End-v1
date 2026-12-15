@@ -11,7 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { switchMap, timer } from 'rxjs';
+import { debounceTime, merge, switchMap, timer } from 'rxjs';
 import { SupportTicketsService } from '../../../modules/support/data/support-tickets.service';
 import {
   SUPPORT_ASSIGNEE_UNASSIGNED,
@@ -20,6 +20,9 @@ import {
 
 /** How often the bell refreshes its counts while the console is open. */
 export const SUPPORT_BELL_REFRESH_MS = 60_000;
+
+/** Groups ticket changes made close together into one refresh. */
+const TICKET_CHANGE_DEBOUNCE_MS = 300;
 
 /**
  * The top-bar bell for platform support staff: shows how many tickets wait on the support team
@@ -69,9 +72,15 @@ export class SupportBell implements OnInit {
     this.open.set(false);
   }
 
-  /** Polls the summary. An error ends the stream; transient failures restart it after one interval. */
+  /**
+   * Polls the summary, and also refreshes it right after a ticket change made in this console. An
+   * error ends the stream; transient failures restart it after one interval.
+   */
   private start(initialDelayMs: number): void {
-    timer(initialDelayMs, SUPPORT_BELL_REFRESH_MS)
+    merge(
+      timer(initialDelayMs, SUPPORT_BELL_REFRESH_MS),
+      this.ticketsService.changed$.pipe(debounceTime(TICKET_CHANGE_DEBOUNCE_MS)),
+    )
       .pipe(
         switchMap(() => this.ticketsService.getSummary()),
         takeUntilDestroyed(this.destroyRef),
