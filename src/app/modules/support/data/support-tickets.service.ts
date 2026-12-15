@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, Subject, map, tap } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/config/api-endpoints';
 import { environment } from '../../../../environments/environment';
 import {
@@ -107,6 +107,10 @@ export interface ListSupportTicketsParams {
 export class SupportTicketsService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiUrl;
+  private readonly changedSubject = new Subject<void>();
+
+  /** Emits after a ticket is created or changed here, so the top-bar support bell can refresh its counts. */
+  readonly changed$ = this.changedSubject.asObservable();
 
   list(params: ListSupportTicketsParams = {}): Observable<SupportTicketListResponse> {
     let httpParams = new HttpParams();
@@ -164,7 +168,10 @@ export class SupportTicketsService {
         },
         { withCredentials: true },
       )
-      .pipe(map((ticket) => this.mapTicket(ticket)));
+      .pipe(
+        map((ticket) => this.mapTicket(ticket)),
+        tap(() => this.changedSubject.next()),
+      );
   }
 
   update(id: string, request: UpdateSupportTicketRequest): Observable<SupportTicketSummary> {
@@ -179,7 +186,10 @@ export class SupportTicketsService {
         },
         { withCredentials: true },
       )
-      .pipe(map((ticket) => this.mapTicket(ticket)));
+      .pipe(
+        map((ticket) => this.mapTicket(ticket)),
+        tap(() => this.changedSubject.next()),
+      );
   }
 
   getSummary(): Observable<SupportSummary> {
@@ -201,7 +211,10 @@ export class SupportTicketsService {
         { status },
         { withCredentials: true },
       )
-      .pipe(map((ticket) => this.mapTicket(ticket)));
+      .pipe(
+        map((ticket) => this.mapTicket(ticket)),
+        tap(() => this.changedSubject.next()),
+      );
   }
 
   /** Pass null to clear the assignee. */
@@ -212,7 +225,10 @@ export class SupportTicketsService {
         { assigned_to_platform_user_id: platformUserId },
         { withCredentials: true },
       )
-      .pipe(map((ticket) => this.mapTicket(ticket)));
+      .pipe(
+        map((ticket) => this.mapTicket(ticket)),
+        tap(() => this.changedSubject.next()),
+      );
   }
 
   addComment(id: string, body: string, isInternal: boolean): Observable<SupportTicketComment> {
@@ -222,7 +238,10 @@ export class SupportTicketsService {
         { body, is_internal: isInternal },
         { withCredentials: true },
       )
-      .pipe(map((comment) => this.mapComment(comment)));
+      .pipe(
+        map((comment) => this.mapComment(comment)),
+        tap(() => this.changedSubject.next()),
+      );
   }
 
   uploadAttachment(id: string, file: File, isInternal: boolean): Observable<SupportTicketAttachment> {

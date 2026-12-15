@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { SupportTicketsService } from './support-tickets.service';
 import { environment } from '../../../../environments/environment';
 
@@ -301,5 +302,89 @@ describe('SupportTicketsService', () => {
     req.flush([{ id: 'staff-1', full_name: 'Priya Support', email: 'priya@crownus.test' }]);
 
     expect(result).toEqual([{ id: 'staff-1', fullName: 'Priya Support', email: 'priya@crownus.test' }]);
+  });
+
+  describe('changed$', () => {
+    let emissions: number;
+
+    const changeCalls: [string, () => Observable<unknown>][] = [
+      [
+        'create',
+        () =>
+          service.create({
+            tenantId: 'tenant-1',
+            subject: 'Subject',
+            description: 'Description',
+            priority: 'high',
+            category: null,
+          }),
+      ],
+      [
+        'update',
+        () =>
+          service.update('ticket-1', {
+            subject: 'Subject',
+            description: 'Description',
+            priority: 'high',
+            category: null,
+          }),
+      ],
+      ['updateStatus', () => service.updateStatus('ticket-1', 'closed')],
+      ['assign', () => service.assign('ticket-1', 'staff-2')],
+      ['addComment', () => service.addComment('ticket-1', 'Reply', false)],
+    ];
+
+    const otherCalls: [string, () => Observable<unknown>, object][] = [
+      ['list', () => service.list(), { items: [], total: 0, page: 1, page_size: 25 }],
+      ['getById', () => service.getById('ticket-1'), { ticket: ticketApi, comments: [], attachments: [] }],
+      [
+        'getSummary',
+        () => service.getSummary(),
+        { awaiting_support: 0, awaiting_support_assigned_to_me: 0, open_unassigned: 0 },
+      ],
+      ['listAssignees', () => service.listAssignees(), []],
+      [
+        'getAttachmentDownloadUrl',
+        () => service.getAttachmentDownloadUrl('ticket-1', 'file-1'),
+        { url: 'https://files.example/signed', expires_at: '2026-08-14T12:05:00Z' },
+      ],
+      [
+        'uploadAttachment',
+        () => service.uploadAttachment('ticket-1', new File(['hello'], 'notes.pdf'), false),
+        attachmentApi,
+      ],
+    ];
+
+    beforeEach(() => {
+      emissions = 0;
+      service.changed$.subscribe(() => emissions++);
+    });
+
+    it.each(changeCalls)('emits once after a successful %s', (_name, call) => {
+      call().subscribe();
+      const req = httpMock.expectOne(() => true);
+      expect(emissions).toBe(0);
+
+      req.flush(ticketApi);
+      expect(emissions).toBe(1);
+    });
+
+    it.each(changeCalls)('does not emit when %s fails', (_name, call) => {
+      const onError = jest.fn();
+      call().subscribe({ error: onError });
+      httpMock.expectOne(() => true).flush(null, { status: 500, statusText: 'Server Error' });
+
+      expect(onError).toHaveBeenCalledTimes(1);
+      expect(emissions).toBe(0);
+    });
+
+    it.each(otherCalls)('does not emit for %s', (_name, call, response) => {
+      const onNext = jest.fn();
+      call().subscribe(onNext);
+      httpMock.expectOne(() => true).flush(response);
+
+      expect(onNext).toHaveBeenCalledTimes(1);
+      expect(emissions).toBe(0);
+    });
   });
 });

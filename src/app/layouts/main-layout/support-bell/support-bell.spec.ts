@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { SUPPORT_BELL_REFRESH_MS, SupportBell } from './support-bell';
 import { SupportTicketsService } from '../../../modules/support/data/support-tickets.service';
 
 describe('SupportBell', () => {
-  let ticketsService: { getSummary: jest.Mock };
+  let ticketsService: { getSummary: jest.Mock; changed$: Subject<void> };
 
   const summary = { awaitingSupport: 4, awaitingSupportAssignedToMe: 1, openUnassigned: 2 };
 
@@ -14,7 +14,10 @@ describe('SupportBell', () => {
   afterEach(() => jest.useRealTimers());
 
   function setup() {
-    ticketsService = { getSummary: jest.fn().mockReturnValue(of(summary)) };
+    ticketsService = {
+      getSummary: jest.fn().mockReturnValue(of(summary)),
+      changed$: new Subject<void>(),
+    };
     TestBed.configureTestingModule({
       imports: [SupportBell],
       providers: [provideRouter([]), { provide: SupportTicketsService, useValue: ticketsService }],
@@ -118,6 +121,73 @@ describe('SupportBell', () => {
     jest.advanceTimersByTime(SUPPORT_BELL_REFRESH_MS);
     expect(ticketsService.getSummary).toHaveBeenCalledTimes(2);
     expect(fixture.componentInstance['summary']()).toEqual(summary);
+    fixture.destroy();
+  });
+
+  it('refreshes the count within 300 ms of a ticket change and keeps the regular poll', () => {
+    const fixture = setup();
+    start(fixture);
+    ticketsService.getSummary.mockReturnValue(of({ ...summary, awaitingSupport: 3 }));
+
+    ticketsService.changed$.next();
+    jest.advanceTimersByTime(300);
+    fixture.detectChanges();
+
+    expect(ticketsService.getSummary).toHaveBeenCalledTimes(2);
+    expect(countText(fixture)).toBe('3');
+
+    jest.advanceTimersByTime(SUPPORT_BELL_REFRESH_MS - 300);
+    expect(ticketsService.getSummary).toHaveBeenCalledTimes(3);
+    fixture.destroy();
+  });
+
+  it('sends one request for several ticket changes in a row', () => {
+    const fixture = setup();
+    start(fixture);
+
+    ticketsService.changed$.next();
+    jest.advanceTimersByTime(100);
+    ticketsService.changed$.next();
+    jest.advanceTimersByTime(100);
+    ticketsService.changed$.next();
+    jest.advanceTimersByTime(1000);
+
+    expect(ticketsService.getSummary).toHaveBeenCalledTimes(2);
+    fixture.destroy();
+  });
+
+  it.each([401, 403])('ignores ticket changes after a %i', (status) => {
+    const fixture = setup();
+    start(fixture);
+    ticketsService.getSummary.mockReturnValue(throwError(() => new HttpErrorResponse({ status })));
+
+    ticketsService.changed$.next();
+    jest.advanceTimersByTime(300);
+    expect(ticketsService.getSummary).toHaveBeenCalledTimes(2);
+    expect(fixture.componentInstance['summary']()).toBeNull();
+
+    ticketsService.changed$.next();
+    jest.advanceTimersByTime(SUPPORT_BELL_REFRESH_MS * 2);
+    expect(ticketsService.getSummary).toHaveBeenCalledTimes(2);
+    fixture.destroy();
+  });
+
+  it('retries after one interval when a refresh caused by a ticket change fails', () => {
+    const fixture = setup();
+    start(fixture);
+    ticketsService.getSummary
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 503 })))
+      .mockReturnValue(of({ ...summary, awaitingSupport: 3 }));
+
+    ticketsService.changed$.next();
+    jest.advanceTimersByTime(300);
+    expect(ticketsService.getSummary).toHaveBeenCalledTimes(2);
+
+    jest.advanceTimersByTime(SUPPORT_BELL_REFRESH_MS - 1);
+    expect(ticketsService.getSummary).toHaveBeenCalledTimes(2);
+    jest.advanceTimersByTime(1);
+    expect(ticketsService.getSummary).toHaveBeenCalledTimes(3);
+    expect(fixture.componentInstance['summary']()?.awaitingSupport).toBe(3);
     fixture.destroy();
   });
 });
