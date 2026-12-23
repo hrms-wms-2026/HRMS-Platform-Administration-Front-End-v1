@@ -21,7 +21,7 @@ src/app/
 ├── core/
 │   ├── auth/                AuthService, SessionService, SessionInitializerService, models
 │   ├── permissions/          PermissionStore (NgRx Signal Store) — see Permissions section below
-│   ├── guards/                authGuard, permissionGuard, entitlementGuard, roleGuard
+│   ├── guards/                authGuard, mfaEnrollmentGuard, permissionGuard, entitlementGuard, roleGuard
 │   ├── config/                 api-endpoints.ts (every backend route, one place)
 │   ├── interceptors/            csrf.interceptor.ts, error.interceptor.ts, logging, etc.
 │   ├── theme/                    ThemeService (light/dark, localStorage + prefers-color-scheme)
@@ -34,19 +34,24 @@ src/app/
 │       ├── sidebar/              permission-filtered nav sections, off-canvas on mobile
 │       ├── breadcrumb/            route-data-driven (see Navigation shell section)
 │       ├── profile-menu/           theme toggle lives here
+│       ├── announcement-banner/     platform announcements shown to admins
+│       ├── support-bell/            support ticket alerts
 │       ├── logout-confirm-modal/
 │       └── mobile-nav.service.ts  shared open/close + isDesktop state for navbar ⇄ sidebar
 ├── modules/                  one folder per business domain, each with feature/<screen-name>/
 │   ├── tenants, platform-users, roles, subscription-plans, invoices,
-│   ├── configuration-templates, role-templates, system-config, audit-logs,
-│   ├── legal-compliance, module-catalog, dashboard, auth
+│   ├── configuration-templates, role-templates, notification-templates,
+│   ├── system-config, tray-releases, app-catalog, module-catalog, audit-logs,
+│   ├── legal-compliance, support, dashboard, auth, shared (access-denied)
 ├── shared/
 │   ├── directives/            PermissionDirective (*appPermission, strict hasPermission())
 │   └── ui/                     Button, Modal, ConfirmationDialog, Table, Pagination, StatusBadge,
 │                                EmptyState, ErrorBanner, TableSkeleton + domain skeleton variants,
-│                                DateRangePicker, SearchableSelect, Loader, ToastContainer
-└── environments/             environment.ts (dev), environment.prod.ts, environment.staging.ts
+│                                DateRangePicker, SearchableSelect, MetricCard, Loader, ToastContainer
 ```
+
+Environment files are in `src/environments/`: `environment.ts` (dev), `environment.staging.ts`,
+`environment.prod.ts` and `environment.singlehost.ts`, with URL helpers in `environment-url.helper.ts`.
 
 Rule of thumb: if it talks to the backend or holds app-wide state → `core/`. If it's a screen for
 one business domain → `modules/<domain>/feature/<name>`. If it's dumb/reusable UI → `shared/ui/`.
@@ -109,6 +114,7 @@ AuthService.logout()   [POST /admin/v1/auth/logout, withCredentials]
 ### Route protection
 ```
 authGuard          → SessionService.isAuthenticated() → else redirect /auth/login
+mfaEnrollmentGuard  → SessionService.mfaEnrollmentRequired() → only /settings/mfa until MFA is confirmed
 permissionGuard     → PermissionStore.canAccess(route.data['permission']) → else /access-denied
 entitlementGuard    → PermissionStore.hasEntitlement(route.data['entitlement']) → else /access-denied
 roleGuard           → SessionService.currentUser().platformRole vs route.data['roles'] → else /access-denied
@@ -136,13 +142,13 @@ pages. Grant permissions to a platform role on the Roles screen before inviting 
 
 - **All endpoint paths live in `core/config/api-endpoints.ts`** — never hardcode a path string in
   a service.
-- **Base URL comes from `environment.apiUrl`** (`https://onexso.com:7229/admin/v1` in dev) — never
-  concatenate host/port elsewhere. The dev server itself runs on `https://admin.onexso.com:4300`
+- **Base URL comes from `environment.apiUrl`** (`https://admin.crownus.test:7229/admin/v1` in dev, built from the page's hostname) — never
+  concatenate host/port elsewhere. The dev server itself runs on `https://admin.crownus.test:4300`
   (`npm start`), not `localhost`, and not port 4200 — the tenant frontend already owns
-  `onexso.com:4200`, and only one dev server can bind a given port, so this app gets its own
+  `crownus.test:4200`, and only one dev server can bind a given port, so this app gets its own
   dedicated port (see `PORTS.md`). This app's CORS/cookie config on the backend
-  (`AllowedOrigins`, `Urls:AdminConsoleBaseUrl`) only allows `onexso.com`/`admin.onexso.com`
-  origins, matching the tenant frontend's onexso.com dev-domain setup.
+  (`AllowedOrigins`, `Urls:AdminConsoleBaseUrl`) only allows `crownus.test`/`admin.crownus.test`
+  origins, matching the tenant frontend's crownus.test dev-domain setup.
 - **This app talks to the Admin API (`/admin/v1/...`), not the Tenant API (`/api/v1/...`).** They
   are separate controllers on the same backend. Hitting `/api/v1/*` from this app returns
   `400 Tenant context is not resolved` — that error means the request went to the wrong API
