@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/config/api-endpoints';
+import { BACKGROUND_REQUEST_HEADER } from '../../../core/config/background-request';
 import { environment } from '../../../../environments/environment';
 import {
   AttachmentDownload,
@@ -182,9 +183,13 @@ export class SupportTicketsService {
       .pipe(map((ticket) => this.mapTicket(ticket)));
   }
 
+  /** The bell's 60-second poll: marked as a background request so it does not keep the admin session alive. */
   getSummary(): Observable<SupportSummary> {
     return this.http
-      .get<SupportSummaryApi>(`${this.baseUrl}${API_ENDPOINTS.support.summary}`, { withCredentials: true })
+      .get<SupportSummaryApi>(`${this.baseUrl}${API_ENDPOINTS.support.summary}`, {
+        withCredentials: true,
+        headers: { [BACKGROUND_REQUEST_HEADER]: '1' },
+      })
       .pipe(
         map((summary) => ({
           awaitingSupport: summary.awaiting_support,

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { SupportTicketsService } from './support-tickets.service';
+import { BACKGROUND_REQUEST_HEADER } from '../../../core/config/background-request';
 import { environment } from '../../../../environments/environment';
 
 describe('SupportTicketsService', () => {
@@ -220,6 +221,45 @@ describe('SupportTicketsService', () => {
     req.flush({ awaiting_support: 4, awaiting_support_assigned_to_me: 1, open_unassigned: 2 });
 
     expect(result).toEqual({ awaitingSupport: 4, awaitingSupportAssignedToMe: 1, openUnassigned: 2 });
+  });
+
+  it('marks the bell summary poll as a background request so it does not keep the session alive', () => {
+    service.getSummary().subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/support/summary`);
+    expect(req.request.headers.get(BACKGROUND_REQUEST_HEADER)).toBe('1');
+    req.flush({ awaiting_support: 0, awaiting_support_assigned_to_me: 0, open_unassigned: 0 });
+  });
+
+  it('does not mark user actions as background requests', () => {
+    service.list({}).subscribe();
+    const list = httpMock.expectOne((r) => r.url === `${environment.apiUrl}/support/tickets`);
+    expect(list.request.headers.has(BACKGROUND_REQUEST_HEADER)).toBe(false);
+    list.flush({ items: [], total: 0, page: 1, page_size: 25 });
+
+    service.getById('ticket-1').subscribe();
+    const detail = httpMock.expectOne(`${environment.apiUrl}/support/tickets/ticket-1`);
+    expect(detail.request.headers.has(BACKGROUND_REQUEST_HEADER)).toBe(false);
+    detail.flush({ ticket: ticketApi, comments: [], attachments: [] });
+
+    service.updateStatus('ticket-1', 'resolved').subscribe();
+    const status = httpMock.expectOne(`${environment.apiUrl}/support/tickets/ticket-1/status`);
+    expect(status.request.headers.has(BACKGROUND_REQUEST_HEADER)).toBe(false);
+    status.flush(ticketApi);
+
+    service.addComment('ticket-1', 'Thanks', false).subscribe();
+    const comment = httpMock.expectOne(`${environment.apiUrl}/support/tickets/ticket-1/comments`);
+    expect(comment.request.headers.has(BACKGROUND_REQUEST_HEADER)).toBe(false);
+    comment.flush({
+      id: 'comment-2',
+      ticket_id: 'ticket-1',
+      author_platform_user_id: 'staff-1',
+      author_user_id: null,
+      author_name: 'Priya Support',
+      body: 'Thanks',
+      is_internal: false,
+      created_at: '2026-08-14T12:00:00Z',
+    });
   });
 
   it('updates ticket status', () => {
