@@ -50,10 +50,13 @@ test('the bell poll is a background request and an ended session goes to login o
   await page.goto('/system-config/providers');
   await expect(page.getByRole('heading', { name: 'Providers Overview' })).toBeVisible();
 
-  // First poll at start, then one per minute.
-  await expect.poll(() => summaryHeaders.length).toBeGreaterThanOrEqual(1);
-  await page.clock.runFor(2 * 60_000);
-  await expect.poll(() => summaryHeaders.length).toBeGreaterThanOrEqual(3);
+  // First poll at start, then one per minute. One minute at a time: the bell drops a poll that is still running
+  // when the next one is due, so two minutes at once can cancel the first before it is sent.
+  await expect.poll(() => summaryHeaders.length).toBe(1);
+  await page.clock.runFor(60_000);
+  await expect.poll(() => summaryHeaders.length).toBe(2);
+  await page.clock.runFor(60_000);
+  await expect.poll(() => summaryHeaders.length).toBe(3);
   expect(summaryHeaders.every((value) => value === '1')).toBe(true);
   expect(otherAdminCallsWithHeader).toEqual([]);
 
