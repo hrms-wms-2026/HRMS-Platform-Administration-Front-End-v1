@@ -18,27 +18,35 @@ describe('AuditLogsService', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('lists platform auth events', () => {
+  it('lists sign-in events with server-side paging and filters', () => {
     let result: unknown;
-    service.list().subscribe((events) => (result = events));
+    const from = new Date('2026-12-01T00:00:00Z');
+    const to = new Date('2026-12-08T00:00:00Z');
+    service
+      .listSignInEvents({ page: 2, pageSize: 25, eventType: 'login_failed', search: 'anna', from, to })
+      .subscribe((page) => (result = page));
 
-    const req = httpMock.expectOne(`${environment.apiUrl}/platform-access/auth-events`);
+    const req = httpMock.expectOne((r) => r.url === `${environment.apiUrl}/audit-logs/sign-in-events`);
     expect(req.request.method).toBe('GET');
     expect(req.request.withCredentials).toBe(true);
+    expect(req.request.params.get('page')).toBe('2');
+    expect(req.request.params.get('page_size')).toBe('25');
+    expect(req.request.params.get('event_type')).toBe('login_failed');
+    expect(req.request.params.get('search')).toBe('anna');
+    expect(req.request.params.get('from')).toBe(from.toISOString());
+    expect(req.request.params.get('to')).toBe(to.toISOString());
 
-    const event = {
-      id: 'event-1',
-      userId: 'user-1',
-      userEmail: 'admin@example.com',
-      userFullName: 'Platform Admin',
-      eventType: 'login_succeeded',
-      sourceIp: '127.0.0.1',
-      userAgent: 'Mozilla/5.0',
-      createdAt: '2026-01-01T00:00:00Z',
-    };
-    req.flush([event]);
+    const page = { items: [], totalCount: 0, page: 2, pageSize: 25 };
+    req.flush(page);
+    expect(result).toEqual(page);
+  });
 
-    expect(result).toEqual([event]);
+  it('sends only paging when no sign-in event filters are set', () => {
+    service.listSignInEvents({ page: 1, pageSize: 5, eventType: '', search: '', from: null, to: null }).subscribe();
+
+    const req = httpMock.expectOne((r) => r.url === `${environment.apiUrl}/audit-logs/sign-in-events`);
+    expect(req.request.params.keys().sort()).toEqual(['page', 'page_size']);
+    req.flush({ items: [], totalCount: 0, page: 1, pageSize: 5 });
   });
 
   it('lists admin actions with server-side paging and filters, mapping the wire shape', () => {

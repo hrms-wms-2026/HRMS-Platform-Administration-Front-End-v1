@@ -5,11 +5,11 @@ import { AuditLogsService } from '../../data/audit-logs.service';
 import { PermissionStore } from '../../../../core/permissions/permission.store';
 
 describe('AuditLogsPage', () => {
-  let service: { list: jest.Mock; listAdminActions: jest.Mock };
+  let service: { listSignInEvents: jest.Mock; listAdminActions: jest.Mock };
 
   function setup(permissions: string[] = ['platform.audit.read']) {
     service = {
-      list: jest.fn().mockReturnValue(of([])),
+      listSignInEvents: jest.fn().mockReturnValue(of({ items: [], totalCount: 0, page: 1, pageSize: 25 })),
       listAdminActions: jest.fn().mockReturnValue(of({ items: [], totalCount: 0, page: 1, pageSize: 25 })),
     };
 
@@ -46,7 +46,7 @@ describe('AuditLogsPage', () => {
 
     expect(fixture.nativeElement.textContent).toContain('No permission to view page');
     expect(service.listAdminActions).not.toHaveBeenCalled();
-    expect(service.list).not.toHaveBeenCalled();
+    expect(service.listSignInEvents).not.toHaveBeenCalled();
   });
 
   it('opens on admin actions and loads sign-in events only when that tab is chosen', () => {
@@ -55,14 +55,14 @@ describe('AuditLogsPage', () => {
 
     expect(tab(fixture, 'Admin Actions').getAttribute('aria-selected')).toBe('true');
     expect(service.listAdminActions).toHaveBeenCalledTimes(1);
-    expect(service.list).not.toHaveBeenCalled();
+    expect(service.listSignInEvents).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('No admin actions recorded yet');
 
     tab(fixture, 'Sign-in Events').click();
     fixture.detectChanges();
 
     expect(tab(fixture, 'Sign-in Events').getAttribute('aria-selected')).toBe('true');
-    expect(service.list).toHaveBeenCalledTimes(1);
+    expect(service.listSignInEvents).toHaveBeenCalledTimes(1);
     expect(fixture.nativeElement.textContent).toContain('No audit log events yet');
     // The embedded sign-in list does not repeat the page title.
     expect(fixture.nativeElement.querySelectorAll('h1').length).toBe(1);
