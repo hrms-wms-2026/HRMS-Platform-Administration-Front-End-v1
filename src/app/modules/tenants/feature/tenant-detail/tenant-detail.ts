@@ -95,6 +95,10 @@ export class TenantDetailComponent implements OnInit {
   protected readonly applyTemplateOpen = signal(false);
 
   protected readonly isProvisioning = computed(() => this.tenant()?.status === 'provisioning');
+  /** The server refuses an admin invite for a suspended or cancelled tenant. */
+  protected readonly canInviteAdmin = computed(() =>
+    ['provisioning', 'trial', 'active'].includes(this.tenant()?.status ?? ''),
+  );
   protected readonly canEditDraft = computed(() => this.canManage() && this.isProvisioning());
 
   protected readonly availableActions = computed<StatusAction[]>(() => {

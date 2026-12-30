@@ -18,6 +18,8 @@ export class TenantInviteAdminModal implements OnInit {
 
   readonly open = input.required<boolean>();
   readonly tenantId = input.required<string>();
+  /** The first admin of a new tenant must be its Owner. */
+  readonly ownerOnly = input(false);
   readonly closed = output<void>();
   readonly invited = output<void>();
 
@@ -56,7 +58,11 @@ export class TenantInviteAdminModal implements OnInit {
     this.loadingRoles.set(true);
     this.tenantAdminService.listRoles(this.tenantId()).subscribe({
       next: (roles) => {
-        this.roles.set(roles);
+        const choices = this.ownerOnly() ? roles.filter((role) => role.name === 'Owner') : roles;
+        this.roles.set(choices);
+        if (choices.length === 1) {
+          this.form.controls.roleId.setValue(choices[0].id);
+        }
         this.loadingRoles.set(false);
       },
       error: () => {
