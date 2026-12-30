@@ -258,4 +258,17 @@ describe('TenantDetail', () => {
 
     expect(component['provisioningSummary']()).toEqual(rejectedSummary);
   });
+
+  it.each([
+    ['provisioning', true],
+    ['trial', true],
+    ['active', true],
+    ['suspended', false],
+    ['cancelled', false],
+  ])('shows Invite Admin for a %s tenant: %s', (status, shown) => {
+    const fixture = setup(undefined, { ...activeTenant, status });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent.includes('Invite Admin')).toBe(shown);
+  });
 });

@@ -25,7 +25,13 @@
             <option [value]="role.id">{{ role.name }}</option>
           }
         </select>
+        @if (ownerOnly()) {
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">The first admin is always the Owner.</p>
+        }
       </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 sm:col-span-2">
+        An invitation is valid for 72 hours. If it expired, enter the same email to send a new one.
+      </p>
     </div>
 
     <div class="flex justify-end gap-2">
