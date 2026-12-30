@@ -14,6 +14,7 @@ import {
   formatAuditState,
 } from '../../data/admin-action-log-options';
 import { AUDIT_LOG_DATE_RANGE_OPTIONS, AuditDateRange, resolveAuditDateRange } from '../../data/audit-log-options';
+import { LogExportButton } from '../../ui/log-export-button/log-export-button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { TableSkeleton } from '../../../../shared/ui/table-skeleton/table-skeleton';
@@ -29,7 +30,7 @@ const PAGE_SIZE = 25;
  */
 @Component({
   selector: 'app-admin-actions-log',
-  imports: [TableSkeleton, ErrorBanner, EmptyState, DatePipe, StatusBadge, Button, Pagination],
+  imports: [TableSkeleton, ErrorBanner, EmptyState, DatePipe, StatusBadge, Button, Pagination, LogExportButton],
   templateUrl: './admin-actions-log.html',
 })
 export class AdminActionsLog implements OnInit {
@@ -65,6 +66,13 @@ export class AdminActionsLog implements OnInit {
   protected readonly hasActiveFilters = computed(
     () => this.areaFilter() !== '' || this.outcomeFilter() !== '' || this.dateRangeFilter() !== '',
   );
+
+  protected readonly exportRequest = () =>
+    this.auditLogsService.exportAdminActions({
+      targetType: this.areaFilter(),
+      outcome: this.outcomeFilter(),
+      ...resolveAuditDateRange(this.dateRangeFilter()),
+    });
 
   /** Responses for an older request are dropped, so a slow page never overwrites a newer one. */
   private requestSequence = 0;

@@ -210,7 +210,7 @@ describe('TenantAdminService', () => {
 
   it('lists the tenant audit log with pagination params', () => {
     let result: unknown;
-    service.listAuditLog('tenant-1', 2, 10).subscribe((response) => (result = response));
+    service.listAuditLog('tenant-1', { page: 2, pageSize: 10, search: 'task', from: new Date('2026-12-01T00:00:00Z') }).subscribe((response) => (result = response));
 
     const req = httpMock.expectOne(
       (r) => r.url === `${environment.apiUrl}/tenants/tenant-1/audit-log`,
@@ -218,6 +218,9 @@ describe('TenantAdminService', () => {
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('page')).toBe('2');
     expect(req.request.params.get('page_size')).toBe('10');
+    expect(req.request.params.get('search')).toBe('task');
+    expect(req.request.params.get('from')).toBe('2026-12-01T00:00:00.000Z');
+    expect(req.request.params.has('to')).toBe(false);
 
     const response = {
       items: [
@@ -239,5 +242,17 @@ describe('TenantAdminService', () => {
     req.flush(response);
 
     expect(result).toEqual(response);
+  });
+
+  it('posts the applied filters to export a tenant audit log', () => {
+    let result: Blob | undefined;
+    service.exportAuditLog('tenant-1', { search: 'task' }).subscribe((file) => (result = file));
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/tenants/tenant-1/audit-log/export`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ search: 'task', from: null, to: null });
+    const file = new Blob(['a,b']);
+    req.flush(file);
+    expect(result).toBe(file);
   });
 });
