@@ -1,11 +1,14 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { permissionGuard } from './core/guards/permission.guard';
+import { mfaEnrollmentGuard } from './core/guards/mfa-enrollment.guard';
 
 export const routes: Routes = [
   {
     path: '',
     canActivate: [authGuard],
+    // F-02: until MFA is enrolled, every child route redirects to settings/mfa.
+    canActivateChild: [mfaEnrollmentGuard],
     loadComponent: () =>
       import('./layouts/main-layout/main-layout').then((m) => m.MainLayout),
     children: [
@@ -339,8 +342,8 @@ export const routes: Routes = [
           permission: 'platform.audit.read',
         },
         loadComponent: () =>
-          import('./modules/audit-logs/feature/audit-logs-list/audit-logs-list').then(
-            (m) => m.AuditLogsList,
+          import('./modules/audit-logs/feature/audit-logs-page/audit-logs-page').then(
+            (m) => m.AuditLogsPage,
           ),
       },
       {
@@ -421,6 +424,18 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./modules/system-config/feature/service-keys-list/service-keys-list').then(
             (m) => m.ServiceKeysList,
+          ),
+      },
+      {
+        path: 'system-config/rate-limits',
+        canActivate: [permissionGuard],
+        data: {
+          breadcrumb: { section: 'Platform Configuration', page: 'Rate Limits' },
+          permission: 'platform.system_config.read',
+        },
+        loadComponent: () =>
+          import('./modules/system-config/feature/rate-limits-list/rate-limits-list').then(
+            (m) => m.RateLimitsList,
           ),
       },
       {
