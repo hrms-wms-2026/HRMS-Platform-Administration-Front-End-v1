@@ -56,6 +56,7 @@ export const API_ENDPOINTS = {
     },
     auditLog: {
       list: (tenantId: string) => `/tenants/${tenantId}/audit-log`,
+      export: (tenantId: string) => `/tenants/${tenantId}/audit-log/export`,
     },
   },
   tenantSubscriptions: {
@@ -131,6 +132,8 @@ export const API_ENDPOINTS = {
   auditLogs: {
     adminActions: '/audit-logs',
     signInEvents: '/audit-logs/sign-in-events',
+    exportAdminActions: '/audit-logs/export',
+    exportSignInEvents: '/audit-logs/sign-in-events/export',
   },
   trayReleases: {
     list: '/tray-releases',

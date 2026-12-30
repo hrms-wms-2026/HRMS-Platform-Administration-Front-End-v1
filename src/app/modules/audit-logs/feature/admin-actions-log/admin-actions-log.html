@@ -49,9 +49,16 @@
       </div>
     </div>
 
-    <p class="audit-results-summary">
-      {{ totalCount() }} action{{ totalCount() === 1 ? '' : 's' }}
-    </p>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="audit-results-summary">
+        {{ totalCount() }} action{{ totalCount() === 1 ? '' : 's' }}
+      </p>
+      <app-log-export-button
+        [request]="exportRequest"
+        fileName="admin-actions"
+        [disabled]="loading() || totalCount() === 0"
+      />
+    </div>
   </div>
 
   @if (loading()) {

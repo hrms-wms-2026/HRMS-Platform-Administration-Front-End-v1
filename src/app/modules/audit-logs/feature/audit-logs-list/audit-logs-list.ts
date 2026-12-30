@@ -18,6 +18,7 @@ import {
   resolveAuditDateRange,
 } from '../../data/audit-log-options';
 import { PermissionStore } from '../../../../core/permissions/permission.store';
+import { LogExportButton } from '../../ui/log-export-button/log-export-button';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { TableSkeleton } from '../../../../shared/ui/table-skeleton/table-skeleton';
@@ -29,7 +30,7 @@ const PAGE_SIZE = 25;
 
 @Component({
   selector: 'app-audit-logs-list',
-  imports: [TableSkeleton, ErrorBanner, EmptyState, DatePipe, StatusBadge, Button, Pagination],
+  imports: [TableSkeleton, ErrorBanner, EmptyState, DatePipe, StatusBadge, Button, Pagination, LogExportButton],
   templateUrl: './audit-logs-list.html',
 })
 export class AuditLogsList implements OnInit {
@@ -91,6 +92,13 @@ export class AuditLogsList implements OnInit {
 
     return chips;
   });
+
+  protected readonly exportRequest = () =>
+    this.auditLogsService.exportSignInEvents({
+      eventType: this.eventTypeFilter(),
+      search: this.search(),
+      ...resolveAuditDateRange(this.dateRangeFilter()),
+    });
 
   /** Responses for an older request are dropped, so a slow page never overwrites a newer one. */
   private requestSequence = 0;

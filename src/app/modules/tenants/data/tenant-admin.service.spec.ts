@@ -243,4 +243,16 @@ describe('TenantAdminService', () => {
 
     expect(result).toEqual(response);
   });
+
+  it('posts the applied filters to export a tenant audit log', () => {
+    let result: Blob | undefined;
+    service.exportAuditLog('tenant-1', { search: 'task' }).subscribe((file) => (result = file));
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/tenants/tenant-1/audit-log/export`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ search: 'task', from: null, to: null });
+    const file = new Blob(['a,b']);
+    req.flush(file);
+    expect(result).toBe(file);
+  });
 });

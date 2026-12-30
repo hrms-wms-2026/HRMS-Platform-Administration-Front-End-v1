@@ -125,4 +125,33 @@ export class AuditLogsService {
         })),
       );
   }
+
+  /** The admin actions that match the filters, as CSV. 422 when too many rows match for one file. */
+  exportAdminActions(query: Omit<AdminActionLogQuery, 'page' | 'pageSize'>): Observable<Blob> {
+    return this.http.post(
+      `${this.baseUrl}${API_ENDPOINTS.auditLogs.exportAdminActions}`,
+      {
+        targetType: query.targetType || null,
+        outcome: query.outcome || null,
+        tenantId: query.tenantId || null,
+        from: query.from ?? null,
+        to: query.to ?? null,
+      },
+      { withCredentials: true, responseType: 'blob' },
+    );
+  }
+
+  /** The sign-in events that match the filters, as CSV. 422 when too many rows match for one file. */
+  exportSignInEvents(query: Omit<SignInEventsQuery, 'page' | 'pageSize'>): Observable<Blob> {
+    return this.http.post(
+      `${this.baseUrl}${API_ENDPOINTS.auditLogs.exportSignInEvents}`,
+      {
+        eventType: query.eventType || null,
+        search: query.search || null,
+        from: query.from ?? null,
+        to: query.to ?? null,
+      },
+      { withCredentials: true, responseType: 'blob' },
+    );
+  }
 }

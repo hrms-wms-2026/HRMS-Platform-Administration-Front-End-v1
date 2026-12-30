@@ -5,7 +5,7 @@ import { AuditLogsService } from '../../data/audit-logs.service';
 import { PermissionStore } from '../../../../core/permissions/permission.store';
 
 describe('AuditLogsList', () => {
-  let auditLogsService: { listSignInEvents: jest.Mock };
+  let auditLogsService: { listSignInEvents: jest.Mock; exportSignInEvents: jest.Mock };
 
   const sampleEvents = [
     {
@@ -39,7 +39,7 @@ describe('AuditLogsList', () => {
   }
 
   function setup(permissions: string[] = ['platform.audit.read']) {
-    auditLogsService = { listSignInEvents: jest.fn() };
+    auditLogsService = { listSignInEvents: jest.fn(), exportSignInEvents: jest.fn() };
 
     TestBed.configureTestingModule({
       imports: [AuditLogsList],
@@ -201,5 +201,21 @@ describe('AuditLogsList', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Something went wrong. Please try again.');
+  });
+
+  it('exports with the applied filters, not the ones still being typed', () => {
+    const { fixture, component } = loaded();
+    component.onSearchDraftChange('curl');
+    component.applyFilters();
+    component.onSearchDraftChange('not applied yet');
+
+    fixture.componentInstance['exportRequest']();
+
+    expect(auditLogsService.exportSignInEvents).toHaveBeenCalledWith({
+      eventType: '',
+      search: 'curl',
+      from: null,
+      to: null,
+    });
   });
 });

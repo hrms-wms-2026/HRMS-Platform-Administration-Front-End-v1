@@ -128,4 +128,24 @@ describe('AuditLogsService', () => {
     expect(req.request.params.keys().sort()).toEqual(['page', 'page_size']);
     req.flush({ items: [], totalCount: 0, page: 1, pageSize: 25 });
   });
+
+  it('posts the applied filters and returns the export files', () => {
+    const file = new Blob(['a,b']);
+    const from = new Date('2026-12-01T00:00:00Z');
+    const results: Blob[] = [];
+    service.exportAdminActions({ targetType: 'tenant', outcome: '', from, to: null }).subscribe((f) => results.push(f));
+    service.exportSignInEvents({ eventType: '', search: 'anna' }).subscribe((f) => results.push(f));
+
+    const actions = httpMock.expectOne(`${environment.apiUrl}/audit-logs/export`);
+    expect(actions.request.method).toBe('POST');
+    expect(actions.request.responseType).toBe('blob');
+    expect(actions.request.body).toEqual({ targetType: 'tenant', outcome: null, tenantId: null, from, to: null });
+    actions.flush(file);
+
+    const events = httpMock.expectOne(`${environment.apiUrl}/audit-logs/sign-in-events/export`);
+    expect(events.request.body).toEqual({ eventType: null, search: 'anna', from: null, to: null });
+    events.flush(file);
+
+    expect(results).toEqual([file, file]);
+  });
 });

@@ -7,6 +7,7 @@ import {
   AuditDateRange,
   resolveAuditDateRange,
 } from '../../../audit-logs/data/audit-log-options';
+import { LogExportButton } from '../../../audit-logs/ui/log-export-button/log-export-button';
 import { Button } from '../../../../shared/ui/button/button';
 import { TableSkeleton } from '../../../../shared/ui/table-skeleton/table-skeleton';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
@@ -17,7 +18,7 @@ const PAGE_SIZE = 25;
 
 @Component({
   selector: 'app-tenant-audit-log-panel',
-  imports: [DatePipe, TableSkeleton, ErrorBanner, EmptyState, Button, Pagination],
+  imports: [DatePipe, TableSkeleton, ErrorBanner, EmptyState, Button, Pagination, LogExportButton],
   templateUrl: './tenant-audit-log-panel.html',
 })
 export class TenantAuditLogPanel implements OnInit {
@@ -40,6 +41,12 @@ export class TenantAuditLogPanel implements OnInit {
   protected readonly search = signal('');
   protected readonly dateRange = signal<AuditDateRange>('');
   protected readonly hasActiveFilters = computed(() => this.search() !== '' || this.dateRange() !== '');
+
+  protected readonly exportRequest = () =>
+    this.tenantAdminService.exportAuditLog(this.tenantId(), {
+      search: this.search(),
+      ...resolveAuditDateRange(this.dateRange()),
+    });
 
   /** Responses for an older request are dropped, so a slow page never overwrites a newer one. */
   private requestSequence = 0;

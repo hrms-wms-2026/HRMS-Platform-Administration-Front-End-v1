@@ -193,6 +193,15 @@ export class TenantAdminService {
     );
   }
 
+  /** This tenant's audit entries that match the filters, as CSV. 422 when too many rows match for one file. */
+  exportAuditLog(tenantId: string, query: Omit<TenantAuditLogQuery, 'page' | 'pageSize'>): Observable<Blob> {
+    return this.http.post(
+      `${this.baseUrl}${API_ENDPOINTS.tenants.auditLog.export(tenantId)}`,
+      { search: query.search || null, from: query.from ?? null, to: query.to ?? null },
+      { withCredentials: true, responseType: 'blob' },
+    );
+  }
+
   private mapRoleSummary(item: TenantRoleSummaryApi): TenantRoleSummary {
     return {
       id: item.id,

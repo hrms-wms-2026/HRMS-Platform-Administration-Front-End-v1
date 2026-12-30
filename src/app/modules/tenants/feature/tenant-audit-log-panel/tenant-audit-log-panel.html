@@ -40,7 +40,14 @@
       </div>
     </div>
 
-    <p class="audit-results-summary">{{ total() }} entr{{ total() === 1 ? 'y' : 'ies' }}</p>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="audit-results-summary">{{ total() }} entr{{ total() === 1 ? 'y' : 'ies' }}</p>
+      <app-log-export-button
+        [request]="exportRequest"
+        fileName="tenant-audit-log"
+        [disabled]="loading() || total() === 0"
+      />
+    </div>
   </div>
 
   @if (loading()) {
