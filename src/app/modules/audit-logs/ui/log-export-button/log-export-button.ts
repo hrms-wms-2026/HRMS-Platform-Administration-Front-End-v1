@@ -5,7 +5,7 @@ import { PermissionStore } from '../../../../core/permissions/permission.store';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { Button } from '../../../../shared/ui/button/button';
 
-/** Downloads a log as CSV with the filters now applied. Hidden without platform.audit.export. */
+/** Downloads a list as CSV with the filters now applied. Hidden without the permission to export it. */
 @Component({
   selector: 'app-log-export-button',
   imports: [Button],
@@ -31,8 +31,9 @@ export class LogExportButton {
   /** File name without the date and the extension. */
   readonly fileName = input.required<string>();
   readonly disabled = input(false);
+  readonly permission = input('platform.audit.export');
 
-  protected readonly canExport = computed(() => this.permissionStore.hasPermission('platform.audit.export'));
+  protected readonly canExport = computed(() => this.permissionStore.hasPermission(this.permission()));
   protected readonly exporting = signal(false);
 
   protected export(): void {

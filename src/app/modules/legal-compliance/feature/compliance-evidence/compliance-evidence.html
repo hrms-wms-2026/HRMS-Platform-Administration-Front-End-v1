@@ -1,0 +1,227 @@
+@if (!canView()) {
+  <div class="rounded-2xl bg-white dark:bg-slate-900 p-8 shadow-sm">
+    <p class="text-sm font-medium text-red-700">No permission to view page</p>
+  </div>
+} @else {
+  <div class="flex flex-col gap-4 rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm">
+    <div>
+      <h1 class="page-title">Evidence</h1>
+      <p class="page-subtitle">Who accepted which document, and what employees allowed for monitoring</p>
+    </div>
+
+    <app-legal-tabs />
+
+    <div class="audit-filter-card">
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Evidence type">
+        @for (option of kinds; track option.id) {
+          <button
+            type="button"
+            class="audit-filter-chip"
+            [class.audit-filter-chip-active]="kind() === option.id"
+            [attr.aria-pressed]="kind() === option.id"
+            (click)="selectKind(option.id)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+
+      <div class="flex flex-col gap-4 xl:flex-row xl:items-end">
+        <div class="min-w-0 flex-[2]">
+          <label for="evidenceSearch" class="audit-filter-label">Search</label>
+          <input
+            id="evidenceSearch"
+            type="text"
+            maxlength="200"
+            placeholder="Company, name, or email"
+            [value]="searchDraft()"
+            (input)="searchDraft.set($any($event.target).value)"
+            (keydown.enter)="applyFilters()"
+            class="audit-filter-input"
+          />
+        </div>
+
+        @if (kind() === 'acceptances') {
+          <div class="min-w-0 flex-1">
+            <label for="evidenceDocument" class="audit-filter-label">Document</label>
+            <select
+              id="evidenceDocument"
+              [value]="documentTypeDraft()"
+              (change)="documentTypeDraft.set($any($event.target).value)"
+              class="audit-filter-input"
+            >
+              @for (option of documentTypeOptions; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="min-w-0 flex-1">
+            <label for="evidenceVersion" class="audit-filter-label">Version</label>
+            <input
+              id="evidenceVersion"
+              type="text"
+              maxlength="50"
+              placeholder="For example 2.0"
+              [value]="versionDraft()"
+              (input)="versionDraft.set($any($event.target).value)"
+              (keydown.enter)="applyFilters()"
+              class="audit-filter-input"
+            />
+          </div>
+        }
+
+        <div class="min-w-0 flex-1">
+          <label for="evidenceDates" class="audit-filter-label">Date Range</label>
+          <select
+            id="evidenceDates"
+            [value]="dateRangeDraft()"
+            (change)="dateRangeDraft.set($any($event.target).value)"
+            class="audit-filter-input"
+          >
+            @for (option of dateRangeOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="flex shrink-0 gap-2">
+          <app-button label="Apply" variant="indigo" (clicked)="applyFilters()" />
+          <app-button label="Reset" variant="secondary" (clicked)="resetFilters()" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <p class="audit-results-summary">{{ totalCount() }} record{{ totalCount() === 1 ? '' : 's' }}</p>
+        @if (company(); as selected) {
+          <span class="audit-active-filter-chip">
+            Company: {{ selected.name }}
+            <button
+              type="button"
+              class="rounded-full p-0.5 hover:bg-indigo-100 dark:hover:bg-indigo-900"
+              [attr.aria-label]="'Remove company filter ' + selected.name"
+              (click)="clearCompany()"
+            >
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </span>
+        }
+        <app-log-export-button
+          class="sm:ml-auto"
+          permission="platform.compliance.read"
+          [request]="exportRequest"
+          [fileName]="kind() === 'acceptances' ? 'legal-acceptances' : 'monitoring-consents'"
+          [disabled]="loading() || totalCount() === 0"
+        />
+      </div>
+    </div>
+
+    @if (loading()) {
+      <app-table-skeleton [rows]="8" />
+    } @else if (errorMessage(); as message) {
+      <app-error-banner [message]="message" (retry)="load()" />
+    } @else if (totalCount() === 0) {
+      <app-empty-state [title]="hasActiveFilters() ? 'No records match your filters' : 'No evidence recorded yet'" />
+    } @else {
+      <div class="overflow-x-auto scrollbar-hidden">
+        @if (kind() === 'acceptances') {
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Company</th>
+                <th>Document</th>
+                <th>Decision</th>
+                <th>Source IP</th>
+                <th>When</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of acceptances(); track row.id) {
+              <tr>
+                <td>
+                  @if (row.userName) {
+                    <div class="table-primary">{{ row.userName }}</div>
+                    <div class="table-secondary">{{ row.userEmail }}</div>
+                  } @else {
+                    <div class="table-primary">Deleted user</div>
+                    <div class="table-secondary font-mono text-xs">{{ row.userId }}</div>
+                  }
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="text-left text-indigo-600 hover:underline dark:text-indigo-400"
+                    title="Show only this company"
+                    (click)="filterByCompany(row.tenantId, row.tenantName)"
+                  >
+                    {{ row.tenantName ?? row.tenantId }}
+                  </button>
+                </td>
+                <td class="table-secondary whitespace-nowrap">
+                  {{ documentTypeLabel(row.documentType) }} v{{ row.documentVersion }}
+                </td>
+                <td class="table-secondary">{{ row.decision | titlecase }}</td>
+                <td class="table-secondary">{{ row.ipAddress || '—' }}</td>
+                <td class="table-meta whitespace-nowrap">{{ row.decidedAt | date: 'medium' }}</td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Company</th>
+                <th>Allowed</th>
+                <th>Device</th>
+                <th>When</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of consents(); track row.id) {
+              <tr>
+                <td>
+                  @if (row.employeeName) {
+                    <div class="table-primary">{{ row.employeeName }}</div>
+                    <div class="table-secondary">{{ row.employeeEmail }}</div>
+                  } @else {
+                    <div class="table-primary">Deleted employee</div>
+                    <div class="table-secondary font-mono text-xs">{{ row.employeeId }}</div>
+                  }
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="text-left text-indigo-600 hover:underline dark:text-indigo-400"
+                    title="Show only this company"
+                    (click)="filterByCompany(row.tenantId, row.tenantName)"
+                  >
+                    {{ row.tenantName ?? row.tenantId }}
+                  </button>
+                </td>
+                <td class="table-secondary min-w-48">{{ allowedLabel(row) }}</td>
+                <td>
+                  <div class="table-primary">{{ row.deviceName ?? '—' }}</div>
+                  <div class="table-secondary">{{ row.deviceOs }}</div>
+                </td>
+                <td class="table-meta whitespace-nowrap">{{ row.acceptedAt | date: 'medium' }}</td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+
+      <app-pagination
+        [page]="currentPage()"
+        [pageSize]="pageSize"
+        [total]="totalCount()"
+        (pageChange)="goToPage($event)"
+      />
+    }
+  </div>
+}

@@ -15,6 +15,7 @@ import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { Button } from '../../../../shared/ui/button/button';
+import { LegalTabs } from '../../ui/legal-tabs/legal-tabs';
 
 @Component({
   selector: 'app-legal-documents-list',
@@ -27,6 +28,7 @@ import { Button } from '../../../../shared/ui/button/button';
     EmptyState,
     StatusBadge,
     Button,
+    LegalTabs,
   ],
   templateUrl: './legal-documents-list.html',
 })

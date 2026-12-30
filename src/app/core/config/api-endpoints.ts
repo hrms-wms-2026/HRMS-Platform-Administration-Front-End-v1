@@ -105,6 +105,12 @@ export const API_ENDPOINTS = {
     publish: (id: string) => `/legal-document-versions/${id}/publish`,
     archive: (id: string) => `/legal-document-versions/${id}/archive`,
   },
+  complianceEvidence: {
+    acceptances: '/compliance/acceptances',
+    exportAcceptances: '/compliance/acceptances/export',
+    monitoringConsents: '/compliance/monitoring-consents',
+    exportMonitoringConsents: '/compliance/monitoring-consents/export',
+  },
   notificationEvents: {
     list: '/notification-events',
   },
