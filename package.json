@@ -19,6 +19,7 @@
     "@angular/forms": "^21.2.25",
     "@angular/platform-browser": "^21.2.25",
     "@angular/router": "^21.2.25",
+    "@fontsource-variable/roboto": "^6.0.1",
     "@ngrx/signals": "^21.1.1",
     "i18n-iso-countries": "^7.14.0",
     "qrcode": "^1.5.4",
