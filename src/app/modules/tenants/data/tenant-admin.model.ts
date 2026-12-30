@@ -98,7 +98,17 @@ export interface TenantAuditLogEntry {
   resourceType: string;
   resourceId: string | null;
   ipAddress: string | null;
+  correlationId: string | null;
   createdAt: string;
+}
+
+export interface TenantAuditLogQuery {
+  page: number;
+  pageSize: number;
+  /** Part of the action, the resource type, the user's e-mail or the IP address. */
+  search?: string;
+  from?: Date | null;
+  to?: Date | null;
 }
 
 export interface TenantAuditLogListResponse {
