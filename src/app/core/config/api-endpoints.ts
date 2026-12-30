@@ -56,6 +56,7 @@ export const API_ENDPOINTS = {
     },
     auditLog: {
       list: (tenantId: string) => `/tenants/${tenantId}/audit-log`,
+      export: (tenantId: string) => `/tenants/${tenantId}/audit-log/export`,
     },
   },
   tenantSubscriptions: {
@@ -104,6 +105,12 @@ export const API_ENDPOINTS = {
     publish: (id: string) => `/legal-document-versions/${id}/publish`,
     archive: (id: string) => `/legal-document-versions/${id}/archive`,
   },
+  complianceEvidence: {
+    acceptances: '/compliance/acceptances',
+    exportAcceptances: '/compliance/acceptances/export',
+    monitoringConsents: '/compliance/monitoring-consents',
+    exportMonitoringConsents: '/compliance/monitoring-consents/export',
+  },
   notificationEvents: {
     list: '/notification-events',
   },
@@ -129,8 +136,10 @@ export const API_ENDPOINTS = {
       `/tenants/${tenantId}/configuration-templates/${templateId}/apply`,
   },
   auditLogs: {
-    list: '/platform-access/auth-events',
     adminActions: '/audit-logs',
+    signInEvents: '/audit-logs/sign-in-events',
+    exportAdminActions: '/audit-logs/export',
+    exportSignInEvents: '/audit-logs/sign-in-events/export',
   },
   trayReleases: {
     list: '/tray-releases',

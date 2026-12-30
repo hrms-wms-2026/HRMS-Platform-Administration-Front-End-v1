@@ -30,6 +30,8 @@ export const ADMIN_ACTION_AREA_OPTIONS: AdminActionAreaOption[] = [
   { value: 'global_application', label: 'App Catalog' },
   { value: 'support_ticket', label: 'Support Ticket' },
   { value: 'announcement', label: 'Announcement' },
+  { value: 'audit_log', label: 'Audit Log' },
+  { value: 'compliance_evidence', label: 'Compliance Evidence' },
 ];
 
 export const ADMIN_ACTION_OUTCOME_OPTIONS: { value: AdminActionOutcomeFilter; label: string }[] = [

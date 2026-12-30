@@ -4,17 +4,65 @@
     <p class="text-xs text-slate-500 dark:text-slate-400">Recorded actions taken on this tenant's data</p>
   </div>
 
+  <div class="audit-filter-card">
+    <div class="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
+      <div class="min-w-0 flex-1 basis-48">
+        <label for="tenantAuditSearch" class="audit-filter-label">Search</label>
+        <input
+          id="tenantAuditSearch"
+          type="text"
+          maxlength="200"
+          placeholder="Action, email, or IP"
+          [value]="searchDraft()"
+          (input)="searchDraft.set($any($event.target).value)"
+          (keydown.enter)="applyFilters()"
+          class="audit-filter-input"
+        />
+      </div>
+
+      <div class="min-w-0 flex-1 basis-40">
+        <label for="tenantAuditDateRange" class="audit-filter-label">Date Range</label>
+        <select
+          id="tenantAuditDateRange"
+          [value]="dateRangeDraft()"
+          (change)="onDateRangeDraftChange($any($event.target).value)"
+          class="audit-filter-input"
+        >
+          @for (option of dateRangeOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="flex shrink-0 gap-2">
+        <app-button label="Apply" variant="indigo" (clicked)="applyFilters()" />
+        <app-button label="Reset" variant="secondary" (clicked)="resetFilters()" />
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="audit-results-summary">{{ total() }} entr{{ total() === 1 ? 'y' : 'ies' }}</p>
+      <app-log-export-button
+        [request]="exportRequest"
+        fileName="tenant-audit-log"
+        [disabled]="loading() || total() === 0"
+      />
+    </div>
+  </div>
+
   @if (loading()) {
     <app-table-skeleton [rows]="3" [columns]="['10rem', '10rem', '8rem', '6rem']" [showPagination]="false" />
   } @else if (errorMessage(); as message) {
     <app-error-banner [message]="message" (retry)="loadEntries()" />
+  } @else if (entries().length === 0 && hasActiveFilters()) {
+    <app-empty-state title="No audit entries match your filters" />
   } @else if (entries().length === 0) {
     <app-empty-state
       title="No audit entries yet"
       description="Actions get recorded here as this tenant's data is created and changed."
     />
   } @else {
-    <div class="overflow-x-auto scrollbar-hidden">
+    <div class="relative overflow-x-auto scrollbar-hidden">
       <table class="data-table">
         <thead>
           <tr>
@@ -22,6 +70,7 @@
             <th>Resource</th>
             <th>By</th>
             <th>When</th>
+            <th><span class="sr-only">Details</span></th>
           </tr>
         </thead>
         <tbody>
@@ -31,7 +80,42 @@
               <td class="table-secondary">{{ entry.resourceType }}</td>
               <td class="table-secondary">{{ entry.userEmail ?? 'System' }}</td>
               <td class="table-meta whitespace-nowrap">{{ entry.createdAt | date: 'medium' }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="rounded-lg px-2 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-950"
+                  [attr.aria-expanded]="expandedId() === entry.id"
+                  [attr.aria-controls]="'tenant-audit-details-' + entry.id"
+                  (click)="toggleDetails(entry)"
+                >
+                  {{ expandedId() === entry.id ? 'Hide' : 'Details' }}
+                </button>
+              </td>
             </tr>
+            @if (expandedId() === entry.id) {
+              <tr [id]="'tenant-audit-details-' + entry.id">
+                <td colspan="5" class="bg-slate-50 dark:bg-slate-800/60">
+                  <dl class="grid gap-3 text-xs">
+                    <div>
+                      <dt class="font-semibold text-slate-600 dark:text-slate-300">Resource ID</dt>
+                      <dd class="break-all font-mono text-slate-700 dark:text-slate-200">{{ entry.resourceId || '—' }}</dd>
+                    </div>
+                    <div>
+                      <dt class="font-semibold text-slate-600 dark:text-slate-300">User ID</dt>
+                      <dd class="break-all font-mono text-slate-700 dark:text-slate-200">{{ entry.userId || '—' }}</dd>
+                    </div>
+                    <div>
+                      <dt class="font-semibold text-slate-600 dark:text-slate-300">Source IP</dt>
+                      <dd class="text-slate-700 dark:text-slate-200">{{ entry.ipAddress || '—' }}</dd>
+                    </div>
+                    <div>
+                      <dt class="font-semibold text-slate-600 dark:text-slate-300">Correlation ID</dt>
+                      <dd class="break-all font-mono text-slate-700 dark:text-slate-200">{{ entry.correlationId || '—' }}</dd>
+                    </div>
+                  </dl>
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>

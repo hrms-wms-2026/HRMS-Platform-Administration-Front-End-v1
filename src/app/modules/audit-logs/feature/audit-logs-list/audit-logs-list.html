@@ -21,6 +21,7 @@
           <input
             id="auditSearch"
             type="text"
+            maxlength="200"
             placeholder="Name, email, IP, or user agent"
             [value]="searchDraft()"
             (input)="onSearchDraftChange($any($event.target).value)"
@@ -78,7 +79,7 @@
 
       <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <p class="audit-results-summary">
-          Showing {{ filteredEvents().length }} result{{ filteredEvents().length === 1 ? '' : 's' }}
+          {{ totalCount() }} event{{ totalCount() === 1 ? '' : 's' }}
         </p>
         @if (activeFilterChips().length > 0) {
           <div class="flex flex-wrap items-center gap-2">
@@ -99,6 +100,12 @@
             }
           </div>
         }
+        <app-log-export-button
+          class="sm:ml-auto"
+          [request]="exportRequest"
+          fileName="sign-in-events"
+          [disabled]="loading() || totalCount() === 0"
+        />
       </div>
     </div>
 
@@ -106,9 +113,9 @@
       <app-table-skeleton [rows]="8" />
     } @else if (errorMessage(); as message) {
       <app-error-banner [message]="message" (retry)="loadEvents()" />
-    } @else if (filteredEvents().length === 0) {
+    } @else if (events().length === 0) {
       <app-empty-state
-        [title]="allEvents().length === 0 ? 'No audit log events yet' : 'No events match your filters'"
+        [title]="hasActiveFilters() ? 'No events match your filters' : 'No audit log events yet'"
       />
     } @else {
       <div class="overflow-x-auto scrollbar-hidden">
@@ -123,7 +130,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (event of pagedEvents(); track event.id) {
+            @for (event of events(); track event.id) {
               <tr>
                 <td>
                   <app-status-badge [label]="eventLabel(event.eventType)" [tone]="eventTone(event.eventType)" />
@@ -148,7 +155,7 @@
       <app-pagination
         [page]="currentPage()"
         [pageSize]="pageSize"
-        [total]="filteredEvents().length"
+        [total]="totalCount()"
         (pageChange)="goToPage($event)"
       />
     }

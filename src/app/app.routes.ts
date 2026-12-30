@@ -375,6 +375,23 @@ export const routes: Routes = [
           ),
       },
       {
+        // Before legal-documents/:id, which would take "evidence" for an id.
+        path: 'legal-documents/evidence',
+        canActivate: [permissionGuard],
+        data: {
+          breadcrumb: {
+            section: 'Security & Compliance',
+            parent: { label: 'Legal Documents', route: '/legal-documents' },
+            page: 'Evidence',
+          },
+          permission: 'platform.compliance.read',
+        },
+        loadComponent: () =>
+          import('./modules/legal-compliance/feature/compliance-evidence/compliance-evidence').then(
+            (m) => m.ComplianceEvidence,
+          ),
+      },
+      {
         path: 'legal-documents/:id',
         canActivate: [permissionGuard],
         data: {
