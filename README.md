@@ -80,9 +80,8 @@ app. This keeps the session cookies same-site.
 | production    | `npm run build`                                 | `src/environments/environment.prod.ts`     |
 | singlehost    | `npm run build -- --configuration singlehost`   | `src/environments/environment.singlehost.ts` |
 
-Each environment file sets `apiUrl`, `wsUrl`, `enableDebugLogs` and `appName`. Set the API URLs
-for the target environment there before building for it. Production and singlehost build the URL from
-the page's own origin, so only staging has a fixed host.
+Each environment file sets `apiUrl`, `wsUrl`, `enableDebugLogs` and `appName`. The API URLs come from
+the host name the app is opened on (`environment-url.helper.ts`), so a build needs no URL change.
 
 ## Project structure
 
