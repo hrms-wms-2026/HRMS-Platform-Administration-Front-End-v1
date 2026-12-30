@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/config/api-endpoints';
 import { environment } from '../../../../environments/environment';
@@ -9,6 +9,7 @@ import {
   CreateTenantRolePayload,
   InviteTenantAdminPayload,
   TenantAuditLogListResponse,
+  TenantAuditLogQuery,
   TenantInvitationResult,
   TenantPermissionCatalog,
   TenantRoleDetail,
@@ -174,10 +175,21 @@ export class TenantAdminService {
     );
   }
 
-  listAuditLog(tenantId: string, page: number, pageSize: number): Observable<TenantAuditLogListResponse> {
+  listAuditLog(tenantId: string, query: TenantAuditLogQuery): Observable<TenantAuditLogListResponse> {
+    let params = new HttpParams().set('page', query.page).set('page_size', query.pageSize);
+    if (query.search) {
+      params = params.set('search', query.search);
+    }
+    if (query.from) {
+      params = params.set('from', query.from.toISOString());
+    }
+    if (query.to) {
+      params = params.set('to', query.to.toISOString());
+    }
+
     return this.http.get<TenantAuditLogListResponse>(
       `${this.baseUrl}${API_ENDPOINTS.tenants.auditLog.list(tenantId)}`,
-      { params: { page, page_size: pageSize }, withCredentials: true },
+      { params, withCredentials: true },
     );
   }
 
