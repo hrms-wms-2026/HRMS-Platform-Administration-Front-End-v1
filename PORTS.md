@@ -1,12 +1,12 @@
 # ONEXSO Local Dev — Port Assignments
 
-Canonical copy lives in `HRMS-Backend-v1/PORTS.md` — keep this in sync with it.
+Canonical copy lives in `HRMS-Backend-v1/docs/development/ports.md` — keep this in sync with it.
 
 | App                | URL                                      | Repo                                                   |
 |--------------------|-------------------------------------------|---------------------------------------------------------|
-| Backend API        | `https://onexso.com:7229`                 | `HRMS-Backend-v1`                                        |
-| Tenant App         | `https://{tenant}.onexso.com:4200`        | `Hrms--Web-application---front-end---v1`                 |
-| Platform Admin     | `https://admin.onexso.com:4300`           | `HRMS-Platform-Administration-Front-End-v1` (this repo)  |
+| Backend API        | `https://crownus.test:7229`                 | `HRMS-Backend-v1`                                        |
+| Tenant App         | `https://{tenant}.crownus.test:4200`        | `Hrms--Web-application---front-end---v1`                 |
+| Platform Admin     | `https://admin.crownus.test:4300`           | `HRMS-Platform-Administration-Front-End-v1` (this repo)  |
 
 This app (`platform-administration`) always runs on **4300**. Don't run it or the tenant app on
 each other's port — only one dev server can bind a given port at a time, and the "wrong app

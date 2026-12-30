@@ -34,14 +34,14 @@ It talks only to the backend's **Admin API** (`/admin/v1/...`) in the `HRMS-Back
    (`C:\Windows\System32\drivers\etc\hosts` on Windows, `/etc/hosts` elsewhere):
 
    ```
-   127.0.0.1 onexso.com admin.onexso.com
+   127.0.0.1 crownus.test admin.crownus.test
    ```
 
 3. **Create the dev certificate** in `.certs/` (git-ignored):
 
    ```bash
    mkcert -install
-   mkcert -cert-file .certs/onexso-cert.pem -key-file .certs/onexso-key.pem onexso.com "*.onexso.com" admin.onexso.com localhost 127.0.0.1 ::1
+   mkcert -cert-file .certs/crownus-cert.pem -key-file .certs/crownus-key.pem crownus.test "*.crownus.test" admin.crownus.test localhost 127.0.0.1 ::1
    ```
 
 4. **Start the dev server**
@@ -50,7 +50,7 @@ It talks only to the backend's **Admin API** (`/admin/v1/...`) in the `HRMS-Back
    npm start
    ```
 
-   Open <https://admin.onexso.com:4300>.
+   Open <https://admin.crownus.test:4300>.
 
 Always use `npm start`, not a bare `ng serve`: the script supplies the certificate and port 4300.
 Port 4200 belongs to the tenant frontend, and running both apps on one port makes the wrong app
@@ -64,7 +64,7 @@ app. This keeps the session cookies same-site.
 
 | Command          | What it does                                                    |
 | ---------------- | --------------------------------------------------------------- |
-| `npm start`      | Dev server on `https://admin.onexso.com:4300`                   |
+| `npm start`      | Dev server on `https://admin.crownus.test:4300`                   |
 | `npm run build`  | Production build into `dist/` (default configuration)           |
 | `npm run watch`  | Development build in watch mode                                 |
 | `npm test`       | Jest unit tests with coverage (thresholds in `jest.config.js`)  |
@@ -78,9 +78,10 @@ app. This keeps the session cookies same-site.
 | development   | `npm start`                                     | `src/environments/environment.ts`          |
 | staging       | `npm run build -- --configuration staging`      | `src/environments/environment.staging.ts`  |
 | production    | `npm run build`                                 | `src/environments/environment.prod.ts`     |
+| singlehost    | `npm run build -- --configuration singlehost`   | `src/environments/environment.singlehost.ts` |
 
-Each environment file sets `apiUrl`, `wsUrl`, `enableDebugLogs` and `appName`. Set the API URLs
-for the target environment there before building for it.
+Each environment file sets `apiUrl`, `wsUrl`, `enableDebugLogs` and `appName`. The API URLs come from
+the host name the app is opened on (`environment-url.helper.ts`), so a build needs no URL change.
 
 ## Project structure
 
