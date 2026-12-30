@@ -16,6 +16,7 @@ export const API_ENDPOINTS = {
     revokeInvite: (platformUserId: string) => `/platform-access/users/${platformUserId}/revoke-invite`,
     byId: (platformUserId: string) => `/platform-access/users/${platformUserId}`,
     updateRoles: (platformUserId: string) => `/platform-access/users/${platformUserId}/roles`,
+    resetMfa: (platformUserId: string) => `/platform-access/users/${platformUserId}/mfa/reset`,
     sessions: {
       list: (platformUserId: string) => `/platform-access/users/${platformUserId}/sessions`,
       revoke: (platformUserId: string, sessionId: string) =>
@@ -35,6 +36,7 @@ export const API_ENDPOINTS = {
     provisioningSummary: (id: string) => `/tenants/${id}/provisioning-summary`,
     confirmProvisioning: (id: string) => `/tenants/${id}/provision/confirm`,
     inviteAdmin: (id: string) => `/tenants/${id}/invite-admin`,
+    rateLimits: (id: string) => `/tenants/${id}/rate-limits`,
     roles: {
       list: (tenantId: string) => `/tenants/${tenantId}/roles`,
       create: (tenantId: string) => `/tenants/${tenantId}/roles`,
@@ -58,6 +60,7 @@ export const API_ENDPOINTS = {
   },
   tenantSubscriptions: {
     get: (tenantId: string) => `/tenants/${tenantId}/subscription`,
+    update: (tenantId: string) => `/tenants/${tenantId}/subscription`,
   },
   roles: {
     list: '/platform-access/roles',
@@ -71,6 +74,7 @@ export const API_ENDPOINTS = {
     create: '/subscription-plans',
     update: (id: string) => `/subscription-plans/${id}`,
     archive: (id: string) => `/subscription-plans/${id}`,
+    rateLimits: (id: string) => `/subscription-plans/${id}/rate-limits`,
   },
   invoices: {
     list: '/invoices',
@@ -126,6 +130,7 @@ export const API_ENDPOINTS = {
   },
   auditLogs: {
     list: '/platform-access/auth-events',
+    adminActions: '/audit-logs',
   },
   trayReleases: {
     list: '/tray-releases',
@@ -138,6 +143,11 @@ export const API_ENDPOINTS = {
     logo: (id: string) => `/app-catalog/${id}/logo`,
   },
   systemConfig: {
+    rateLimits: {
+      list: '/system-config/rate-limits',
+      changes: '/system-config/rate-limits/changes',
+      byName: (limitName: string) => `/system-config/rate-limits/${limitName}`,
+    },
     oauthApps: {
       list: '/system-config/oauth-apps',
       byId: (provider: string) => `/system-config/oauth-apps/${provider}`,
@@ -191,16 +201,25 @@ export const API_ENDPOINTS = {
     announcements: {
       list: '/support/announcements',
       create: '/support/announcements',
+      byId: (announcementId: string) => `/support/announcements/${announcementId}`,
       publish: (announcementId: string) => `/support/announcements/${announcementId}/publish`,
       unpublish: (announcementId: string) => `/support/announcements/${announcementId}/unpublish`,
+      active: '/announcements/active',
     },
     tickets: {
       list: '/support/tickets',
       byId: (ticketId: string) => `/support/tickets/${ticketId}`,
+      update: (ticketId: string) => `/support/tickets/${ticketId}`,
       create: '/support/tickets',
       updateStatus: (ticketId: string) => `/support/tickets/${ticketId}/status`,
+      assign: (ticketId: string) => `/support/tickets/${ticketId}/assignee`,
       addComment: (ticketId: string) => `/support/tickets/${ticketId}/comments`,
+      uploadAttachment: (ticketId: string) => `/support/tickets/${ticketId}/attachments`,
+      attachmentDownloadUrl: (ticketId: string, attachmentId: string) =>
+        `/support/tickets/${ticketId}/attachments/${attachmentId}/download-url`,
     },
+    assignees: '/support/assignees',
+    summary: '/support/summary',
   },
   logs: {
     create: '/logs',

@@ -1,11 +1,14 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { permissionGuard } from './core/guards/permission.guard';
+import { mfaEnrollmentGuard } from './core/guards/mfa-enrollment.guard';
 
 export const routes: Routes = [
   {
     path: '',
     canActivate: [authGuard],
+    // F-02: until MFA is enrolled, every child route redirects to settings/mfa.
+    canActivateChild: [mfaEnrollmentGuard],
     loadComponent: () =>
       import('./layouts/main-layout/main-layout').then((m) => m.MainLayout),
     children: [
@@ -339,8 +342,8 @@ export const routes: Routes = [
           permission: 'platform.audit.read',
         },
         loadComponent: () =>
-          import('./modules/audit-logs/feature/audit-logs-list/audit-logs-list').then(
-            (m) => m.AuditLogsList,
+          import('./modules/audit-logs/feature/audit-logs-page/audit-logs-page').then(
+            (m) => m.AuditLogsPage,
           ),
       },
       {
@@ -424,6 +427,18 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'system-config/rate-limits',
+        canActivate: [permissionGuard],
+        data: {
+          breadcrumb: { section: 'Platform Configuration', page: 'Rate Limits' },
+          permission: 'platform.system_config.read',
+        },
+        loadComponent: () =>
+          import('./modules/system-config/feature/rate-limits-list/rate-limits-list').then(
+            (m) => m.RateLimitsList,
+          ),
+      },
+      {
         path: 'system-config/tray-releases',
         canActivate: [permissionGuard],
         data: {
@@ -503,6 +518,22 @@ export const routes: Routes = [
             section: 'Support',
             parent: { label: 'Announcements', route: '/support/announcements' },
             page: 'New Announcement',
+          },
+          permission: 'platform.support.manage',
+        },
+        loadComponent: () =>
+          import('./modules/support/feature/announcement-create/announcement-create').then(
+            (m) => m.AnnouncementCreate,
+          ),
+      },
+      {
+        path: 'support/announcements/:id/edit',
+        canActivate: [permissionGuard],
+        data: {
+          breadcrumb: {
+            section: 'Support',
+            parent: { label: 'Announcements', route: '/support/announcements' },
+            page: 'Edit Announcement',
           },
           permission: 'platform.support.manage',
         },
