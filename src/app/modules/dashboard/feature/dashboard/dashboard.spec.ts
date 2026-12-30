@@ -18,7 +18,7 @@ describe('Dashboard', () => {
   let serviceKeysService: { list: jest.Mock };
   let oauthAppsService: { list: jest.Mock };
   let paymentGatewaysService: { list: jest.Mock };
-  let auditLogsService: { list: jest.Mock };
+  let auditLogsService: { listSignInEvents: jest.Mock };
 
   function defaultTenantsResponse(params: ListTenantsParams) {
     const total = params.status === 'active' ? 3 : params.status === 'suspended' ? 1 : 5;
@@ -52,7 +52,9 @@ describe('Dashboard', () => {
     serviceKeysService = { list: jest.fn().mockReturnValue(of([])) };
     oauthAppsService = { list: jest.fn().mockReturnValue(of([])) };
     paymentGatewaysService = { list: jest.fn().mockReturnValue(of([])) };
-    auditLogsService = { list: jest.fn().mockReturnValue(of([])) };
+    auditLogsService = {
+      listSignInEvents: jest.fn().mockReturnValue(of({ items: [], totalCount: 0, page: 1, pageSize: 5 })),
+    };
 
     TestBed.configureTestingModule({
       imports: [Dashboard],
@@ -123,6 +125,34 @@ describe('Dashboard', () => {
     expect(text).toContain('3');
     expect(text).toContain('Suspended Tenants');
     expect(text).toContain('1');
+  });
+
+  it('asks only for the newest sign-in events and shows the full count', () => {
+    const fixture = setup();
+    auditLogsService.listSignInEvents.mockReturnValue(
+      of({
+        items: [
+          {
+            id: 'event-1',
+            userId: 'u1',
+            userEmail: 'anna@example.com',
+            userFullName: 'Anna Silva',
+            eventType: 'login_succeeded',
+            sourceIp: '127.0.0.1',
+            userAgent: 'Firefox',
+            createdAt: '2026-12-30T10:00:00Z',
+          },
+        ],
+        totalCount: 4321,
+        page: 1,
+        pageSize: 5,
+      }),
+    );
+    fixture.detectChanges();
+
+    expect(auditLogsService.listSignInEvents).toHaveBeenCalledWith({ page: 1, pageSize: 5 });
+    expect(fixture.nativeElement.textContent).toContain('4321');
+    expect(fixture.nativeElement.textContent).toContain('anna@example.com');
   });
 
   it('renders invoice metrics from the invoices service', () => {

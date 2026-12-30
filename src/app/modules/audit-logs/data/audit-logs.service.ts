@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/config/api-endpoints';
 import { environment } from '../../../../environments/environment';
-import { AuditLogEntry } from './audit-log.model';
+import { SignInEventsPage, SignInEventsQuery } from './audit-log.model';
 import { AdminActionLogEntry, AdminActionLogPage, AdminActionLogQuery } from './admin-action-log.model';
 
 /** Wire shape of GET /admin/v1/audit-logs. Mapped to AdminActionLogEntry here and nowhere else. */
@@ -70,8 +70,24 @@ export class AuditLogsService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiUrl;
 
-  list(): Observable<AuditLogEntry[]> {
-    return this.http.get<AuditLogEntry[]>(`${this.baseUrl}${API_ENDPOINTS.auditLogs.list}`, {
+  /** Platform admin sign-in and access events, newest first, paged and filtered on the server. */
+  listSignInEvents(query: SignInEventsQuery): Observable<SignInEventsPage> {
+    let params = new HttpParams().set('page', query.page).set('page_size', query.pageSize);
+    if (query.eventType) {
+      params = params.set('event_type', query.eventType);
+    }
+    if (query.search) {
+      params = params.set('search', query.search);
+    }
+    if (query.from) {
+      params = params.set('from', query.from.toISOString());
+    }
+    if (query.to) {
+      params = params.set('to', query.to.toISOString());
+    }
+
+    return this.http.get<SignInEventsPage>(`${this.baseUrl}${API_ENDPOINTS.auditLogs.signInEvents}`, {
+      params,
       withCredentials: true,
     });
   }

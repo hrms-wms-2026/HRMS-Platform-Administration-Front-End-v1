@@ -129,8 +129,8 @@ export const API_ENDPOINTS = {
       `/tenants/${tenantId}/configuration-templates/${templateId}/apply`,
   },
   auditLogs: {
-    list: '/platform-access/auth-events',
     adminActions: '/audit-logs',
+    signInEvents: '/audit-logs/sign-in-events',
   },
   trayReleases: {
     list: '/tray-releases',
