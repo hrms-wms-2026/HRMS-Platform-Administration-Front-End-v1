@@ -10,6 +10,12 @@ export interface PlatformRoleDetail extends PlatformRole {
   permissions: string[];
 }
 
+export interface CreatePlatformRoleRequest {
+  name: string;
+  description: string | null;
+  permissions: string[];
+}
+
 export interface PlatformPermission {
   code: string;
   moduleKey: string;

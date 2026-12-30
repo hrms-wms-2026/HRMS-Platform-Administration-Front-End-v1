@@ -16,6 +16,8 @@ export const API_ENDPOINTS = {
     revokeInvite: (platformUserId: string) => `/platform-access/users/${platformUserId}/revoke-invite`,
     byId: (platformUserId: string) => `/platform-access/users/${platformUserId}`,
     updateRoles: (platformUserId: string) => `/platform-access/users/${platformUserId}/roles`,
+    deactivate: (platformUserId: string) => `/platform-access/users/${platformUserId}/deactivate`,
+    reactivate: (platformUserId: string) => `/platform-access/users/${platformUserId}/reactivate`,
     resetMfa: (platformUserId: string) => `/platform-access/users/${platformUserId}/mfa/reset`,
     sessions: {
       list: (platformUserId: string) => `/platform-access/users/${platformUserId}/sessions`,
@@ -64,6 +66,7 @@ export const API_ENDPOINTS = {
   },
   roles: {
     list: '/platform-access/roles',
+    create: '/platform-access/roles',
     byId: (id: string) => `/platform-access/roles/${id}`,
     permissions: '/platform-access/permissions',
     updatePermissions: (id: string) => `/platform-access/roles/${id}/permissions`,

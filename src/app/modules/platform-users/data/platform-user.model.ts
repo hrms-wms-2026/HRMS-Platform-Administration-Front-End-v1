@@ -30,4 +30,6 @@ export interface PlatformUserDetail {
   roles: PlatformRoleSummary[];
   /** "enrolled" | "not_enrolled" | "locked". The TOTP secret is never sent. */
   mfaStatus: string;
+  /** Only an accepted account can be deactivated or reactivated. */
+  inviteStatus: PlatformUser['inviteStatus'];
 }

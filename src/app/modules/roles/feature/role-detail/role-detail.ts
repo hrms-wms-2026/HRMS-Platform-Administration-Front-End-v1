@@ -9,15 +9,11 @@ import { Button } from '../../../../shared/ui/button/button';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { PageDetailSkeleton } from '../../../../shared/ui/page-detail-skeleton/page-detail-skeleton';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
-
-interface PermissionGroup {
-  moduleKey: string;
-  permissions: PlatformPermission[];
-}
+import { PermissionPicker } from '../permission-picker/permission-picker';
 
 @Component({
   selector: 'app-role-detail',
-  imports: [Button, StatusBadge, PageDetailSkeleton, ErrorBanner],
+  imports: [Button, StatusBadge, PageDetailSkeleton, ErrorBanner, PermissionPicker],
   templateUrl: './role-detail.html',
 })
 export class RoleDetail implements OnInit {
@@ -36,18 +32,6 @@ export class RoleDetail implements OnInit {
   protected readonly role = signal<PlatformRoleDetail | null>(null);
   protected readonly allPermissions = signal<PlatformPermission[]>([]);
   protected readonly checkedCodes = signal<Set<string>>(new Set());
-
-  protected readonly groups = computed<PermissionGroup[]>(() => {
-    const byModule = new Map<string, PlatformPermission[]>();
-    for (const permission of this.allPermissions()) {
-      const list = byModule.get(permission.moduleKey) ?? [];
-      list.push(permission);
-      byModule.set(permission.moduleKey, list);
-    }
-    return Array.from(byModule.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([moduleKey, permissions]) => ({ moduleKey, permissions }));
-  });
 
   protected readonly hasChanges = computed(() => {
     const original = new Set(this.role()?.permissions ?? []);
@@ -95,16 +79,6 @@ export class RoleDetail implements OnInit {
         this.loading.set(false);
       },
     });
-  }
-
-  protected toggle(code: string): void {
-    const next = new Set(this.checkedCodes());
-    if (next.has(code)) {
-      next.delete(code);
-    } else {
-      next.add(code);
-    }
-    this.checkedCodes.set(next);
   }
 
   protected save(): void {

@@ -82,16 +82,20 @@ describe('RoleDetail', () => {
     return fixture;
   }
 
+  /** The second checkbox: platform.audit.export. */
+  function clickExport(fixture: ReturnType<typeof setup>): void {
+    fixture.nativeElement.querySelectorAll('input[type=checkbox]')[1].click();
+    fixture.detectChanges();
+  }
+
   it('loads the role and permission catalog, grouped by module', () => {
     const fixture = setup();
-    const component = fixture.componentInstance;
 
     expect(rolesService.getRoleById).toHaveBeenCalledWith('role-1');
     expect(rolesService.listPermissions).toHaveBeenCalled();
-    expect(component['groups']()).toEqual([
-      { moduleKey: 'audit-console', permissions: [catalog[0], catalog[1]] },
-      { moduleKey: 'platform-users', permissions: [catalog[2]] },
-    ]);
+    const headings = Array.from(fixture.nativeElement.querySelectorAll('h2'), (h) => (h as HTMLElement).textContent);
+    expect(headings).toEqual(['audit-console', 'platform-users']);
+    expect(fixture.nativeElement.querySelectorAll('input[type=checkbox]')).toHaveLength(3);
   });
 
   it("starts with the checkboxes matching the role's current permissions", () => {
@@ -107,9 +111,9 @@ describe('RoleDetail', () => {
     const component = fixture.componentInstance;
 
     expect(component['hasChanges']()).toBe(false);
-    component['toggle']('platform.audit.export');
+    clickExport(fixture);
     expect(component['hasChanges']()).toBe(true);
-    component['toggle']('platform.audit.export');
+    clickExport(fixture);
     expect(component['hasChanges']()).toBe(false);
   });
 
@@ -125,7 +129,7 @@ describe('RoleDetail', () => {
     rolesService.updateRolePermissions.mockReturnValue(of(undefined));
     const component = fixture.componentInstance;
 
-    component['toggle']('platform.audit.export');
+    clickExport(fixture);
     component['save']();
 
     expect(rolesService.updateRolePermissions).toHaveBeenCalledWith('role-1', [
