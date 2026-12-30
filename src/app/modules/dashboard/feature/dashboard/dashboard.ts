@@ -10,7 +10,7 @@ import { ServiceKeysService } from '../../../system-config/data/service-keys.ser
 import { OAuthAppsService } from '../../../system-config/data/oauth-apps.service';
 import { PaymentGatewaysService } from '../../../system-config/data/payment-gateways.service';
 import { AuditLogsService } from '../../../audit-logs/data/audit-logs.service';
-import { AuditLogEntry } from '../../../audit-logs/data/audit-log.model';
+import { SignInEventsPage } from '../../../audit-logs/data/audit-log.model';
 import { MetricCard } from '../../../../shared/ui/metric-card/metric-card';
 import { Skeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { ErrorBanner } from '../../../../shared/ui/error-banner/error-banner';
@@ -21,6 +21,7 @@ const TENANTS_PERMISSION = 'platform.tenants.read';
 const BILLING_PERMISSION = 'platform.subscriptions.read';
 const SYSTEM_CONFIG_PERMISSION = 'platform.system_config.read';
 const AUDIT_PERMISSION = 'platform.audit.read';
+const RECENT_EVENTS = 5;
 
 interface TenantMetrics {
   total: number;
@@ -81,7 +82,7 @@ export class Dashboard implements OnInit {
 
   protected readonly auditLoading = signal(false);
   protected readonly auditError = signal<string | null>(null);
-  protected readonly auditLogs = signal<AuditLogEntry[] | null>(null);
+  protected readonly auditLogs = signal<SignInEventsPage | null>(null);
 
   ngOnInit(): void {
     this.loadAll();
@@ -187,12 +188,9 @@ export class Dashboard implements OnInit {
     this.auditLoading.set(true);
     this.auditError.set(null);
 
-    this.auditLogsService.list().subscribe({
-      next: (entries) => {
-        const sorted = [...entries].sort(
-          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-        );
-        this.auditLogs.set(sorted);
+    this.auditLogsService.listSignInEvents({ page: 1, pageSize: RECENT_EVENTS }).subscribe({
+      next: (page) => {
+        this.auditLogs.set(page);
         this.auditLoading.set(false);
       },
       error: () => {

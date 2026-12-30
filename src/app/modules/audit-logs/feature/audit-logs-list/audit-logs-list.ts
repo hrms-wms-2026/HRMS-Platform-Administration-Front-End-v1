@@ -52,7 +52,8 @@ export class AuditLogsList implements OnInit {
 
   protected readonly loading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
-  protected readonly allEvents = signal<AuditLogEntry[]>([]);
+  protected readonly events = signal<AuditLogEntry[]>([]);
+  protected readonly totalCount = signal(0);
   protected readonly currentPage = signal(1);
 
   protected readonly searchDraft = signal('');
@@ -91,34 +92,8 @@ export class AuditLogsList implements OnInit {
     return chips;
   });
 
-  protected readonly filteredEvents = computed(() => {
-    const search = this.search().trim().toLowerCase();
-    const eventType = this.eventTypeFilter();
-    const { from, to } = resolveAuditDateRange(this.dateRangeFilter());
-
-    return this.allEvents().filter((event) => {
-      const matchesSearch =
-        search.length === 0 ||
-        (event.userId?.toLowerCase().includes(search) ?? false) ||
-        (event.userEmail?.toLowerCase().includes(search) ?? false) ||
-        (event.userFullName?.toLowerCase().includes(search) ?? false) ||
-        (event.sourceIp?.toLowerCase().includes(search) ?? false) ||
-        (event.userAgent?.toLowerCase().includes(search) ?? false);
-
-      const matchesEventType = eventType.length === 0 || event.eventType === eventType;
-
-      const createdAt = new Date(event.createdAt);
-      const matchesFrom = from === null || createdAt >= from;
-      const matchesTo = to === null || createdAt <= to;
-
-      return matchesSearch && matchesEventType && matchesFrom && matchesTo;
-    });
-  });
-
-  protected readonly pagedEvents = computed(() => {
-    const start = (this.currentPage() - 1) * PAGE_SIZE;
-    return this.filteredEvents().slice(start, start + PAGE_SIZE);
-  });
+  /** Responses for an older request are dropped, so a slow page never overwrites a newer one. */
+  private requestSequence = 0;
 
   ngOnInit(): void {
     if (!this.canView()) {
@@ -143,7 +118,7 @@ export class AuditLogsList implements OnInit {
     this.search.set(this.searchDraft().trim());
     this.eventTypeFilter.set(this.eventTypeDraft());
     this.dateRangeFilter.set(this.dateRangeDraft());
-    this.currentPage.set(1);
+    this.goToPage(1);
   }
 
   protected resetFilters(): void {
@@ -153,7 +128,7 @@ export class AuditLogsList implements OnInit {
     this.search.set('');
     this.eventTypeFilter.set('');
     this.dateRangeFilter.set('');
-    this.currentPage.set(1);
+    this.goToPage(1);
   }
 
   protected applyQuickChip(chip: AuditQuickChip): void {
@@ -163,7 +138,7 @@ export class AuditLogsList implements OnInit {
     this.search.set('');
     this.eventTypeFilter.set(chip.eventType);
     this.dateRangeFilter.set(chip.dateRange);
-    this.currentPage.set(1);
+    this.goToPage(1);
   }
 
   protected removeActiveFilterChip(chipId: string): void {
@@ -178,27 +153,41 @@ export class AuditLogsList implements OnInit {
       this.dateRangeFilter.set('');
     }
 
-    this.currentPage.set(1);
+    this.goToPage(1);
   }
 
   protected goToPage(page: number): void {
     this.currentPage.set(page);
+    this.loadEvents();
   }
 
   protected loadEvents(): void {
+    const sequence = ++this.requestSequence;
+    const { from, to } = resolveAuditDateRange(this.dateRangeFilter());
     this.loading.set(true);
     this.errorMessage.set(null);
 
-    this.auditLogsService.list().subscribe({
-      next: (events) => {
-        this.allEvents.set(events);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.errorMessage.set('Something went wrong. Please try again.');
-        this.loading.set(false);
-      },
-    });
+    this.auditLogsService
+      .listSignInEvents({
+        page: this.currentPage(),
+        pageSize: PAGE_SIZE,
+        eventType: this.eventTypeFilter(),
+        search: this.search(),
+        from,
+        to,
+      })
+      .subscribe({
+        next: (page) => {
+          if (sequence !== this.requestSequence) return;
+          this.events.set(page.items);
+          this.totalCount.set(page.totalCount);
+          this.loading.set(false);
+        },
+        error: () => {
+          if (sequence !== this.requestSequence) return;
+          this.errorMessage.set('Something went wrong. Please try again.');
+          this.loading.set(false);
+        },
+      });
   }
 }
-
