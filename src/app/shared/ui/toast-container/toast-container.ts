@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { NotificationService, NotificationType } from '../../../core/services/notification.service';
 
 const TONE_CLASSES: Record<NotificationType, string> = {
@@ -19,6 +19,16 @@ const TONE_CLASSES: Record<NotificationType, string> = {
           role="status"
         >
           <span>{{ notification.message }}</span>
+          @if (notification.reference; as reference) {
+            <button
+              type="button"
+              class="whitespace-nowrap text-xs font-semibold underline opacity-70 hover:opacity-100"
+              [title]="reference"
+              (click)="copyReference(reference)"
+            >
+              {{ copied() === reference ? 'Copied' : 'Copy reference' }}
+            </button>
+          }
           <button
             type="button"
             class="text-xs font-semibold opacity-70 hover:opacity-100"
@@ -34,6 +44,17 @@ const TONE_CLASSES: Record<NotificationType, string> = {
 })
 export class ToastContainer {
   protected readonly notificationService = inject(NotificationService);
+
+  protected readonly copied = signal<string | null>(null);
+
+  protected async copyReference(reference: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(reference);
+      this.copied.set(reference);
+    } catch {
+      this.notificationService.info(`Reference: ${reference}`);
+    }
+  }
 
   protected toneClasses(type: NotificationType): string {
     return TONE_CLASSES[type];

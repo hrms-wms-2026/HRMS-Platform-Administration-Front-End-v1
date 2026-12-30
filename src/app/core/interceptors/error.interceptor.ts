@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { catchError, retry, tap, throwError, timer } from 'rxjs';
 import { SessionService } from '../auth/session.service';
@@ -9,8 +9,17 @@ import { NotificationService } from '../services/notification.service';
 import { CircuitBreakerService } from '../services/circuit-breaker.service';
 import { LoggerService } from '../services/logger.service';
 
+const CORRELATION_HEADER = 'X-Correlation-Id';
 const MAX_RETRIES = 2;
 const RETRY_DELAY_MS = 500;
+
+/** Only a server failure needs a log lookup; the other messages already say what to do. */
+function serverErrorReference(req: HttpRequest<unknown>, error: HttpErrorResponse): string | undefined {
+  if (error.status < 500) {
+    return undefined;
+  }
+  return error.headers.get(CORRELATION_HEADER) ?? req.headers.get(CORRELATION_HEADER) ?? undefined;
+}
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
@@ -57,7 +66,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         permissionStore.clear();
         router.navigateByUrl('/auth/login');
       } else if (category !== 'session-expired' && category !== 'validation') {
-        notification.error(errorHandler.messageFor(category));
+        notification.error(errorHandler.messageFor(category), serverErrorReference(req, error));
       }
 
       return throwError(() => error);

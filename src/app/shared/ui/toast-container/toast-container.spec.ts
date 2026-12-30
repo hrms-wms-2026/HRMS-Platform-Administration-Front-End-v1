@@ -42,4 +42,37 @@ describe('ToastContainer', () => {
 
     expect(fixture.nativeElement.textContent).not.toContain('Dismiss me');
   });
+
+  function copyButton(element: HTMLElement): HTMLButtonElement | undefined {
+    return Array.from(element.querySelectorAll('button')).find((button) => button.title === 'ref-1');
+  }
+
+  it('copies the reference of a failed request', async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const fixture = TestBed.createComponent(ToastContainer);
+    notificationService.error('Something went wrong.', 'ref-1');
+    fixture.detectChanges();
+
+    copyButton(fixture.nativeElement)?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(writeText).toHaveBeenCalledWith('ref-1');
+    expect(copyButton(fixture.nativeElement)?.textContent).toContain('Copied');
+  });
+
+  it('shows the reference as text when the browser refuses the clipboard', async () => {
+    const writeText = jest.fn().mockRejectedValue(new Error('denied'));
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const fixture = TestBed.createComponent(ToastContainer);
+    notificationService.error('Something went wrong.', 'ref-1');
+    fixture.detectChanges();
+
+    copyButton(fixture.nativeElement)?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Reference: ref-1');
+  });
 });
