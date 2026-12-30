@@ -10,6 +10,9 @@ export const AUDIT_LOG_EVENT_TYPE_OPTIONS: AuditLogEventTypeOption[] = [
   { value: '', label: 'All Events' },
   { value: 'login_succeeded', label: 'Login Succeeded' },
   { value: 'login_failed', label: 'Login Failed' },
+  { value: 'login_mfa_pending', label: 'Waiting for MFA Code' },
+  { value: 'mfa_failed', label: 'MFA Code Failed' },
+  { value: 'mfa_reset', label: 'MFA Reset' },
   { value: 'logout_succeeded', label: 'Logout Succeeded' },
   { value: 'session_revoked', label: 'Session Revoked' },
   { value: 'admin_password_reset_requested', label: 'Password Reset Requested' },
@@ -91,7 +94,7 @@ export function auditLogEventTone(eventType: string): StatusTone {
   if (eventType.endsWith('_failed')) {
     return 'danger';
   }
-  if (eventType.includes('revoked')) {
+  if (eventType.includes('revoked') || eventType === 'mfa_reset') {
     return 'warning';
   }
   if (

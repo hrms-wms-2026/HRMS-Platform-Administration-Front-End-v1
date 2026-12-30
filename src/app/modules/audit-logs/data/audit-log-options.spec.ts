@@ -12,6 +12,9 @@ describe('audit-log-options', () => {
   it('maps known event types to readable labels', () => {
     expect(auditLogEventLabel('login_succeeded')).toBe('Login Succeeded');
     expect(auditLogEventLabel('login_failed')).toBe('Login Failed');
+    expect(auditLogEventLabel('login_mfa_pending')).toBe('Waiting for MFA Code');
+    expect(auditLogEventLabel('mfa_failed')).toBe('MFA Code Failed');
+    expect(auditLogEventLabel('mfa_reset')).toBe('MFA Reset');
   });
 
   it('falls back to the raw event type for unknown values', () => {
@@ -22,6 +25,9 @@ describe('audit-log-options', () => {
     expect(auditLogEventTone('login_succeeded')).toBe('success');
     expect(auditLogEventTone('login_failed')).toBe('danger');
     expect(auditLogEventTone('session_revoked')).toBe('warning');
+    expect(auditLogEventTone('login_mfa_pending')).toBe('neutral');
+    expect(auditLogEventTone('mfa_failed')).toBe('danger');
+    expect(auditLogEventTone('mfa_reset')).toBe('warning');
     expect(auditLogEventTone('platform_manager_invited')).toBe('indigo');
   });
 
