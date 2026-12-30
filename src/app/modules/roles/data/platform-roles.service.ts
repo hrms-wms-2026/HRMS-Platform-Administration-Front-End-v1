@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/config/api-endpoints';
 import { environment } from '../../../../environments/environment';
-import { PlatformPermission, PlatformRole, PlatformRoleDetail } from './platform-role.model';
+import { CreatePlatformRoleRequest, PlatformPermission, PlatformRole, PlatformRoleDetail } from './platform-role.model';
 
 @Injectable({ providedIn: 'root' })
 export class PlatformRolesService {
@@ -24,6 +24,12 @@ export class PlatformRolesService {
 
   listPermissions(): Observable<PlatformPermission[]> {
     return this.http.get<PlatformPermission[]>(`${this.baseUrl}${API_ENDPOINTS.roles.permissions}`, {
+      withCredentials: true,
+    });
+  }
+
+  createRole(request: CreatePlatformRoleRequest): Observable<PlatformRoleDetail> {
+    return this.http.post<PlatformRoleDetail>(`${this.baseUrl}${API_ENDPOINTS.roles.create}`, request, {
       withCredentials: true,
     });
   }

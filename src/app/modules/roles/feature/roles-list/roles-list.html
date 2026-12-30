@@ -4,9 +4,14 @@
   </div>
 } @else {
   <div class="flex flex-col gap-4 rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-sm">
-    <div>
-      <h1 class="page-title">Roles & Permissions</h1>
-      <p class="page-subtitle">Manage platform roles and what each one can access</p>
+    <div class="flex items-center justify-between gap-4">
+      <div>
+        <h1 class="page-title">Roles & Permissions</h1>
+        <p class="page-subtitle">Manage platform roles and what each one can access</p>
+      </div>
+      @if (canManage()) {
+        <app-button label="Create role" variant="indigo" (clicked)="creating.set(true)" />
+      }
     </div>
 
     @if (loading()) {
@@ -45,4 +50,8 @@
       </table>
     }
   </div>
+
+  @if (creating()) {
+    <app-create-role-modal (created)="onCreated($event)" (closed)="creating.set(false)" />
+  }
 }

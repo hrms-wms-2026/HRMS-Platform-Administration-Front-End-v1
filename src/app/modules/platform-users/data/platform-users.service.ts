@@ -66,6 +66,13 @@ export class PlatformUsersService {
     );
   }
 
+  /** Deactivating signs them out everywhere; reactivating restores their roles and MFA. */
+  setActive(platformUserId: string, active: boolean): Observable<void> {
+    const { reactivate, deactivate } = API_ENDPOINTS.platformUsers;
+    const path = active ? reactivate(platformUserId) : deactivate(platformUserId);
+    return this.http.post<void>(`${this.baseUrl}${path}`, {}, { withCredentials: true });
+  }
+
   listSessions(platformUserId: string): Observable<PlatformUserSession[]> {
     return this.http.get<PlatformUserSession[]>(
       `${this.baseUrl}${API_ENDPOINTS.platformUsers.sessions.list(platformUserId)}`,

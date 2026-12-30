@@ -85,6 +85,24 @@ export class UserProfileDrawer {
   protected readonly confirmingMfaReset = signal(false);
   protected readonly resettingMfa = signal(false);
 
+  /** Never offered on the signed-in admin's own account, or before the invitation is accepted. */
+  protected readonly canChangeStatus = computed(() => {
+    const user = this.user();
+    return (
+      !!user &&
+      this.canManageAccounts() &&
+      user.id !== this.sessionService.currentUser()?.id &&
+      user.inviteStatus === 'accepted'
+    );
+  });
+  protected readonly deactivateMessage = computed(
+    () =>
+      `${this.user()?.fullName ?? 'This admin'} is signed out of every session and cannot sign in ` +
+      'until someone reactivates the account. Their roles are kept.',
+  );
+  protected readonly confirmingDeactivate = signal(false);
+  protected readonly changingStatus = signal(false);
+
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly sessionsLoading = signal(false);
@@ -166,6 +184,24 @@ export class UserProfileDrawer {
       error: (error: HttpErrorResponse) => {
         this.resettingMfa.set(false);
         this.notificationService.error(error.error?.detail ?? 'Could not reset two-factor authentication.');
+      },
+    });
+  }
+
+  protected setActive(active: boolean): void {
+    this.confirmingDeactivate.set(false);
+    this.changingStatus.set(true);
+
+    this.usersService.setActive(this.userId(), active).subscribe({
+      next: () => {
+        this.changingStatus.set(false);
+        this.notificationService.success(active ? 'Account reactivated.' : 'Account deactivated.');
+        this.loadUser(this.userId());
+        this.updated.emit();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.changingStatus.set(false);
+        this.notificationService.error(error.error?.detail ?? 'Could not change the account status.');
       },
     });
   }

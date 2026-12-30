@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { RolesList } from './roles-list';
 import { PlatformRolesService } from '../../data/platform-roles.service';
@@ -57,5 +57,35 @@ describe('RolesList', () => {
 
     expect(rolesService.listRoles).toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('Platform Super Admin');
+  });
+
+  it('offers "Create role" only with platform.roles.manage', () => {
+    const fixture = setup();
+    rolesService.listRoles.mockReturnValue(of([]));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Create role');
+  });
+
+  it('opens the new role after it is created', () => {
+    const fixture = setup(['platform.roles.read', 'platform.roles.manage']);
+    rolesService.listRoles.mockReturnValue(of([]));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Create role');
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const component = fixture.componentInstance;
+
+    component['creating'].set(true);
+    component['onCreated']({
+      id: 'r9',
+      name: 'Support Lead',
+      description: null,
+      isSystemRole: false,
+      createdAt: '2026-01-01T00:00:00Z',
+      permissions: ['platform.accounts.read'],
+    });
+
+    expect(component['creating']()).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/roles', 'r9']);
   });
 });

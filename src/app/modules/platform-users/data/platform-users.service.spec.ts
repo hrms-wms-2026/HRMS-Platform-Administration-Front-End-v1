@@ -148,4 +148,16 @@ describe('PlatformUsersService', () => {
     expect(req.request.withCredentials).toBe(true);
     req.flush(null);
   });
+
+  it.each([
+    [true, 'reactivate'],
+    [false, 'deactivate'],
+  ])('setActive(%s) posts to %s', (active, path) => {
+    service.setActive('user-1', active).subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/platform-access/users/user-1/${path}`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.withCredentials).toBe(true);
+    req.flush(null);
+  });
 });

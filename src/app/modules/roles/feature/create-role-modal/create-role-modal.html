@@ -1,0 +1,60 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+  <div
+    class="flex max-h-full w-full max-w-lg flex-col rounded-2xl bg-white dark:bg-slate-900 p-8 shadow-2xl"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="create-role-title"
+  >
+    <h2 id="create-role-title" class="text-lg font-semibold text-slate-900 dark:text-slate-100">Create role</h2>
+
+    <form class="mt-6 flex min-h-0 flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (errorMessage(); as message) {
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert">
+          {{ message }}
+        </div>
+      }
+
+      <div>
+        <label for="role-name" class="text-sm font-medium text-slate-700 dark:text-slate-300">Name</label>
+        <input
+          id="role-name"
+          type="text"
+          maxlength="100"
+          formControlName="name"
+          class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30"
+        />
+      </div>
+
+      <div>
+        <label for="role-description" class="text-sm font-medium text-slate-700 dark:text-slate-300">
+          Description (optional)
+        </label>
+        <input
+          id="role-description"
+          type="text"
+          maxlength="500"
+          formControlName="description"
+          class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30"
+        />
+      </div>
+
+      <fieldset class="flex min-h-0 flex-col">
+        <legend class="text-sm font-medium text-slate-700 dark:text-slate-300">
+          Permissions ({{ checkedCodes().size }} selected, at least one)
+        </legend>
+        <div class="mt-2 max-h-72 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 p-4">
+          <app-permission-picker
+            [permissions]="permissions()"
+            [checkedCodes]="checkedCodes()"
+            (checkedCodesChange)="checkedCodes.set($event)"
+          />
+        </div>
+      </fieldset>
+
+      <div class="mt-2 flex justify-end gap-3">
+        <app-button label="Cancel" variant="secondary" (clicked)="closed.emit()" />
+        <app-button type="submit" label="Create role" loadingText="Creating…" [loading]="saving()" [disabled]="invalid" />
+      </div>
+    </form>
+  </div>
+</div>

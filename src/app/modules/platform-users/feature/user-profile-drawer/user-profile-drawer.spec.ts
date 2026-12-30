@@ -16,6 +16,7 @@ describe('UserProfileDrawer', () => {
     revokeSession: jest.Mock;
     revokeAllSessions: jest.Mock;
     resetMfa: jest.Mock;
+    setActive: jest.Mock;
   };
   let notificationService: { success: jest.Mock; error: jest.Mock };
 
@@ -28,6 +29,7 @@ describe('UserProfileDrawer', () => {
     lastLoginAt: null,
     roles: [{ id: 'role-1', name: 'Security Auditor' }],
     mfaStatus: 'enrolled',
+    inviteStatus: 'accepted' as const,
   };
 
   const allRoles = [
@@ -57,6 +59,7 @@ describe('UserProfileDrawer', () => {
       revokeSession: jest.fn().mockReturnValue(of(undefined)),
       revokeAllSessions: jest.fn().mockReturnValue(of(undefined)),
       resetMfa: jest.fn().mockReturnValue(of(undefined)),
+      setActive: jest.fn().mockReturnValue(of(undefined)),
     };
     notificationService = { success: jest.fn(), error: jest.fn() };
 
@@ -280,6 +283,89 @@ describe('UserProfileDrawer', () => {
 
       expect(notificationService.error).toHaveBeenCalledWith('You cannot reset your own two-factor authentication.');
       expect(component['resettingMfa']()).toBe(false);
+    });
+  });
+
+  describe('account status', () => {
+    const manage = ['platform.accounts.read', 'platform.accounts.manage'];
+
+    function button(fixture: ReturnType<typeof setup>, label: string): HTMLButtonElement | undefined {
+      const all: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('button'));
+      return all.find((b) => b.textContent?.trim() === label);
+    }
+
+    function showUser(fixture: ReturnType<typeof setup>, change: object): void {
+      usersService.getUserById.mockReturnValue(of({ ...userDetail, ...change }));
+      fixture.componentRef.setInput('userId', 'user-2');
+      fixture.detectChanges();
+    }
+
+    it('deactivates only after confirmation, then reloads the user', () => {
+      const fixture = setup('user-1', manage);
+      const updated = jest.fn();
+      fixture.componentInstance.updated.subscribe(updated);
+
+      button(fixture, 'Deactivate')!.click();
+      fixture.detectChanges();
+      expect(usersService.setActive).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.textContent).toContain('signed out of every session');
+
+      fixture.componentInstance['setActive'](false);
+
+      expect(usersService.setActive).toHaveBeenCalledWith('user-1', false);
+      expect(usersService.getUserById).toHaveBeenCalledTimes(2);
+      expect(updated).toHaveBeenCalled();
+    });
+
+    it('offers "Reactivate" on a deactivated account', () => {
+      const fixture = setup('user-1', manage);
+      showUser(fixture, { status: 'inactive' });
+
+      expect(button(fixture, 'Deactivate')).toBeUndefined();
+      button(fixture, 'Reactivate')!.click();
+
+      expect(usersService.setActive).toHaveBeenCalledWith('user-2', true);
+    });
+
+    it.each(['pending', 'revoked'])('offers nothing when the invitation is %s', (inviteStatus) => {
+      const fixture = setup('user-1', manage);
+      showUser(fixture, { status: 'inactive', inviteStatus });
+
+      expect(button(fixture, 'Reactivate')).toBeUndefined();
+    });
+
+    it('offers nothing without platform.accounts.manage', () => {
+      expect(button(setup('user-1', ['platform.accounts.read']), 'Deactivate')).toBeUndefined();
+    });
+
+    it('offers nothing on the signed-in admin own account', () => {
+      const fixture = setup('user-1', manage);
+      TestBed.inject(SessionService).setSession({
+        userId: 'user-1',
+        email: 'a@onevo.io',
+        platformRole: 'Platform Super Admin',
+        expiresAt: '',
+        mfaRequired: false,
+        mfaEnrollmentRequired: false,
+        permissions: manage,
+        scopes: {},
+        entitlements: [],
+      });
+      fixture.detectChanges();
+
+      expect(button(fixture, 'Deactivate')).toBeUndefined();
+    });
+
+    it('shows the server message when the change is refused', () => {
+      const fixture = setup('user-1', manage);
+      usersService.setActive.mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 422, error: { detail: 'The last admin.' } })),
+      );
+
+      fixture.componentInstance['setActive'](false);
+
+      expect(notificationService.error).toHaveBeenCalledWith('The last admin.');
+      expect(fixture.componentInstance['changingStatus']()).toBe(false);
     });
   });
 });

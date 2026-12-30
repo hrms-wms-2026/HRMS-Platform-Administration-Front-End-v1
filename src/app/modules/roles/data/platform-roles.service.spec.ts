@@ -61,4 +61,15 @@ describe('PlatformRolesService', () => {
     expect(req.request.withCredentials).toBe(true);
     req.flush(null);
   });
+
+  it('posts a new role', () => {
+    const request = { name: 'Support Lead', description: null, permissions: ['platform.roles.read'] };
+    service.createRole(request).subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/platform-access/roles`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(request);
+    expect(req.request.withCredentials).toBe(true);
+    req.flush(null);
+  });
 });
