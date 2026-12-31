@@ -44,7 +44,7 @@ describe('TenantsList', () => {
     const fixture = setup();
     tenantsService.list.mockReturnValue(
       of({
-        items: [{ id: 't1', name: 'Acme', slug: 'acme', status: 'active', createdAt: '2026-01-01T00:00:00Z' }],
+        items: [{ id: 't1', name: 'Acme', slug: 'acme', status: 'active', createdAt: '2026-01-01T00:00:00Z', employeeCount: 12, includedSeats: 20 }],
         total: 1,
         page: 1,
         pageSize: 20,
@@ -54,6 +54,40 @@ describe('TenantsList', () => {
 
     expect(tenantsService.list).toHaveBeenCalledWith({ search: '', status: '', page: 1, pageSize: 20 });
     expect(fixture.nativeElement.textContent).toContain('Acme');
+  });
+
+  it.each([
+    ['normal', 12, 20, '12 of 20 seats', false],
+    ['full', 20, 20, '20 of 20 seats', true],
+    ['over the limit', 21, 20, '21 of 20 seats', true],
+    ['not set', 12, null, '12, seats not set', false],
+  ])('shows the Employees column when seats are %s', (_case, employeeCount, includedSeats, text, amber) => {
+    const fixture = setup();
+    tenantsService.list.mockReturnValue(
+      of({
+        items: [
+          {
+            id: 't1',
+            name: 'Acme',
+            slug: 'acme',
+            status: 'active',
+            createdAt: '2026-01-01T00:00:00Z',
+            employeeCount,
+            includedSeats,
+          },
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 20,
+      }),
+    );
+    fixture.detectChanges();
+
+    const table: HTMLElement = fixture.nativeElement.querySelector('table');
+    const column = [...table.querySelectorAll('th')].findIndex((th) => th.textContent === 'Employees');
+    const cell = table.querySelectorAll('td')[column];
+    expect(cell.textContent?.trim()).toBe(text);
+    expect(cell.querySelector('.text-amber-700') !== null).toBe(amber);
   });
 
   it('resets to page 1 and re-queries (debounced) when the search term changes', () => {

@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TenantsService } from '../../data/tenants.service';
-import { TenantListItem } from '../../data/tenant.model';
+import { TenantListItem, allSeatsUsed, employeeSeatsLabel } from '../../data/tenant.model';
 import { PermissionStore } from '../../../../core/permissions/permission.store';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { TableSkeleton } from '../../../../shared/ui/table-skeleton/table-skeleton';
@@ -32,6 +32,8 @@ export class TenantsList implements OnInit {
   protected readonly permissionStore = inject(PermissionStore);
 
   protected readonly pageSize = PAGE_SIZE;
+  protected readonly employeeSeatsLabel = employeeSeatsLabel;
+  protected readonly allSeatsUsed = allSeatsUsed;
 
   protected readonly canView = computed(() => this.permissionStore.hasPermission('platform.tenants.read'));
   protected readonly canManage = computed(() => this.permissionStore.hasPermission('platform.tenants.manage'));

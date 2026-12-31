@@ -39,7 +39,7 @@
     </div>
 
     @if (loading()) {
-      <app-table-skeleton [rows]="8" [columns]="['8rem', '6rem', '5rem', '8rem']" />
+      <app-table-skeleton [rows]="8" [columns]="['8rem', '6rem', '5rem', '7rem', '8rem']" />
     } @else if (errorMessage(); as message) {
       <app-error-banner [message]="message" (retry)="loadTenants()" />
     } @else if (tenants().length === 0) {
@@ -53,6 +53,7 @@
             <th>Name</th>
             <th>Slug</th>
             <th>Status</th>
+            <th>Employees</th>
             <th>Created</th>
           </tr>
         </thead>
@@ -73,6 +74,13 @@
               <td class="table-secondary">{{ tenant.slug }}</td>
               <td>
                 <app-status-badge [label]="tenant.status" [tone]="toneFor(tenant.status)" />
+              </td>
+              <td class="table-secondary whitespace-nowrap">
+                @if (allSeatsUsed(tenant)) {
+                  <span class="font-semibold text-amber-700 dark:text-amber-400">{{ employeeSeatsLabel(tenant) }}</span>
+                } @else {
+                  {{ employeeSeatsLabel(tenant) }}
+                }
               </td>
               <td class="table-meta">{{ tenant.createdAt | date: 'mediumDate' }}</td>
             </tr>
