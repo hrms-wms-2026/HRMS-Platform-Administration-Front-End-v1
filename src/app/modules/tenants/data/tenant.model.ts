@@ -5,6 +5,22 @@ export interface TenantListItem {
   status: string;
   createdAt: string;
   isTest?: boolean;
+  /** Employees using a seat. The same number as the Subscription panel. */
+  employeeCount: number;
+  /** null = the tenant has no seat number yet. */
+  includedSeats: number | null;
+}
+
+type SeatUsage = Pick<TenantListItem, 'employeeCount' | 'includedSeats'>;
+
+export function employeeSeatsLabel({ employeeCount, includedSeats }: SeatUsage): string {
+  return includedSeats === null
+    ? `${employeeCount}, seats not set`
+    : `${employeeCount} of ${includedSeats} seats`;
+}
+
+export function allSeatsUsed({ employeeCount, includedSeats }: SeatUsage): boolean {
+  return includedSeats !== null && employeeCount >= includedSeats;
 }
 
 export interface TenantListResponse {
